@@ -10,14 +10,14 @@ import { ProfileEditModal } from '../components/ProfileEditModal';
 import type { DiaryPage } from '../types';
 
 /** 책장: 틱톡 프로필처럼 사진·아이디·숫자·소개를 위에 두고, 아래에 내가 쓴 필렛을 바로 3열로 보여줘요. */
-export function Bookshelf({onEdit}:{onEdit:(page:DiaryPage)=>void}){
+export function Bookshelf({onEdit}:{onEdit:(page:DiaryPage,fresh?:boolean)=>void}){
  const {data,addDiary,addPage}=useStore();
  const [editing,setEditing]=useState(false),[savedOpen,setSavedOpen]=useState(false),[viewer,setViewer]=useState<DiaryPage|null>(null);
  const avatar=useMedia(data.profile.photo);
  const pages=visiblePages(data),hidden=new Set(data.hiddenIds||[]);
  const posted=data.published.filter(p=>p.authorId===data.profile.id&&!hidden.has(p.id)).length,hiddenCount=data.drafts.length-pages.length;
  const saved=data.savedIds.map(id=>data.published.find(p=>p.id===id&&!hidden.has(id))).filter((p):p is DiaryPage=>!!p);
- const write=()=>onEdit(addPage(data.diaries[0]?.id??addDiary('내 작은 날들')));
+ const write=()=>onEdit(addPage(data.diaries[0]?.id??addDiary('내 작은 날들')),true);
  return <section className="content-screen shelf-profile">
   <div className="sp-top"><span/><h1>책장</h1><button className="icon-btn" aria-label="새 필렛" title="새 필렛 쓰기" onClick={write}><Plus size={22}/></button></div>
   <div className="sp-avatar">{avatar?<img src={avatar} alt="내 프로필 사진"/>:<span>✳</span>}</div>
