@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-async function openEditor(page:Page){await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'＋ 책장'}).click();await page.getByRole('button',{name:'내 작은 날들 열기'}).click();const tiles=page.locator('.page-tile');if(await tiles.count())await tiles.first().click();else await page.getByRole('button',{name:'첫 필렛 쓰기'}).click();}
+async function openEditor(page:Page){await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'＋ 책장'}).click();const tiles=page.locator('.page-tile');if(await tiles.count())await tiles.first().click();else await page.getByRole('button',{name:'첫 필렛 쓰기'}).click();}
 test('글쓰기에서 글꼴을 골라 쓰고, 고친 글꼴이 새로고침 뒤에도 남는다',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await openEditor(page);
  const canvas=page.getByTestId('editor-canvas');await page.getByRole('button',{name:'글쓰기',exact:true}).click();

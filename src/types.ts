@@ -7,4 +7,4 @@ export type DiaryPage = { id: string; diaryId: string; authorId: string; title: 
 export type Profile = { id: string; handle: string; photo?: string; bio: string };
 export type Diary = { id: string; title: string; cover: string };
 export type LibrarySticker = { id: string; text?: string; assetId?: string };
-export type AppData = { version: 1; stickers?: LibrarySticker[]; profile: Profile; diaries: Diary[]; drafts: DiaryPage[]; published: DiaryPage[]; hiddenIds?: string[]; hiddenDiaryIds?: string[]; savedIds: string[] };
+export type AppData = { version: 1; stickers?: LibrarySticker[]; profile: Profile; diaries: Diary[]; drafts: DiaryPage[]; published: DiaryPage[]; hiddenIds?: string[]; savedIds: string[] };

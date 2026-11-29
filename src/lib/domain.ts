@@ -24,17 +24,12 @@ export function publishPage(data: AppData, page: DiaryPage): AppData {
  return { ...data, drafts: data.drafts.map(p => p.id === page.id ? page : p), published: [snapshot, ...data.published.filter(p => p.id !== page.id)] };
 }
 export function newPage(diaryId: string, authorId: string): DiaryPage { return { id: uid(), diaryId, authorId, title: '', body: '', tags: [], theme: 'white', elements: [], strokes: [], createdAt: new Date().toISOString() }; }
-/** 책장 배치: 책과 필렛의 순서, 그리고 책장에서 숨길 항목. */
-export type ShelfLayout = { diaryOrder: string[]; pageOrder: string[]; hiddenDiaryIds: string[]; hiddenPageIds: string[] };
+/** 책장 배치: 내가 쓴 필렛의 순서와 숨길 필렛. */
+export type ShelfLayout = { pageOrder: string[]; hiddenPageIds: string[] };
 const byOrder = <T extends { id: string }>(items: T[], order: string[]) => { const rank = new Map(order.map((id, i) => [id, i])); return items.map((item, i) => ({ item, i })).sort((a, b) => (rank.get(a.item.id) ?? order.length + a.i) - (rank.get(b.item.id) ?? order.length + b.i)).map(x => x.item); };
 export function arrangeShelf(data: AppData, layout: ShelfLayout): AppData {
- const diaryIds = new Set(data.diaries.map(d => d.id));
  const mine = new Set([...data.drafts.map(p => p.id), ...data.published.filter(p => p.authorId === data.profile.id).map(p => p.id)]);
- const hiddenPages = layout.hiddenPageIds.filter(id => mine.has(id));
- return { ...data, diaries: byOrder(data.diaries, layout.diaryOrder), drafts: byOrder(data.drafts, layout.pageOrder), hiddenDiaryIds: [...new Set(layout.hiddenDiaryIds.filter(id => diaryIds.has(id)))], hiddenIds: [...new Set([...(data.hiddenIds || []).filter(id => !mine.has(id)), ...hiddenPages])] };
+ return { ...data, drafts: byOrder(data.drafts, layout.pageOrder), hiddenIds: [...new Set([...(data.hiddenIds || []).filter(id => !mine.has(id)), ...layout.hiddenPageIds.filter(id => mine.has(id))])] };
 }
-/** 책장에 보이는 책과 필렛 (숨긴 책에 든 필렛도 빠져요). */
-export function visibleShelf(data: AppData) {
- const hiddenBooks = new Set(data.hiddenDiaryIds || []), hiddenPages = new Set(data.hiddenIds || []);
- return { books: data.diaries.filter(d => !hiddenBooks.has(d.id)), pages: data.drafts.filter(p => !hiddenPages.has(p.id) && !hiddenBooks.has(p.diaryId)) };
-}
+/** 책장에 보이는 필렛 (숨긴 필렛은 빠져요). */
+export const visiblePages = (data: AppData) => { const hidden = new Set(data.hiddenIds || []); return data.drafts.filter(p => !hidden.has(p.id)); };

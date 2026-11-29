@@ -3,10 +3,9 @@ import { test, expect, type Page } from '@playwright/test';
 const nav = (page: Page) => page.getByRole('navigation', { name: '하단 메뉴' });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 
-/** 책장 → '내 작은 날들' → 새 필렛을 열어 편집 화면으로 들어갑니다. */
+/** 책장 → 필렛 추가로 새 필렛을 열어 편집 화면으로 들어갑니다. */
 async function startPage(page: Page) {
   await nav(page).getByRole('button', { name: '＋ 책장' }).click();
-  await page.getByRole('button', { name: '내 작은 날들 열기' }).click();
   await page.getByRole('button', { name: '필렛 추가', exact: true }).click();
 }
 
@@ -102,11 +101,9 @@ test('drafts are private; later draft edits do not change published snapshots', 
   await expect(page.getByText('업로드 필렛 없음')).toBeVisible();
 
   await nav(page).getByRole('button', { name: '＋ 책장' }).click();
-  await page.getByRole('button', { name: '내 작은 날들 열기' }).click();
   await page.getByRole('button', { name: /비밀초안/ }).click();
   await publish(page, '비밀초안');
 
-  await page.getByRole('button', { name: '내 작은 날들 열기' }).click();
   await page.getByRole('button', { name: /비밀초안/ }).click();
   await writeText(page, '게시되지 않은 수정본');
   await page.getByRole('button', { name: '책장', exact: true }).click();
