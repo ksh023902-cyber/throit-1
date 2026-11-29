@@ -5,7 +5,7 @@ const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 
 /** 책장 → 필렛 추가로 새 필렛을 열어 편집 화면으로 들어갑니다. */
 async function startPage(page: Page) {
-  await nav(page).getByRole('button', { name: '＋ 책장' }).click();
+  await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await page.getByRole('button', { name: '필렛 추가', exact: true }).click();
 }
 
@@ -58,7 +58,7 @@ async function search(page: Page, q: string) {
   await page.getByRole('textbox', { name: '제목, 태그, 본문 검색' }).fill(q);
 }
 
-test('write → publish → search → save → reload → profile → reopen', async ({ page }) => {
+test('write → publish → search → save → reload → bookshelf → reopen', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
@@ -78,10 +78,10 @@ test('write → publish → search → save → reload → profile → reopen', 
   await viewer.getByRole('button', { name: '닫기' }).click();
 
   await page.reload();
-  await nav(page).getByRole('button', { name: '프로필', exact: true }).click();
+  await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await expect(page.getByRole('button', { name: /나의 테스트 산책/ })).toBeVisible();
   await page.getByRole('button', { name: '보관한 필렛 보기 (1)' }).click();
-  await page.getByRole('button', { name: /나의 테스트 산책/ }).click();
+  await dialog(page, '보관한 필렛').getByRole('button', { name: /나의 테스트 산책/ }).click();
   await expect(page.getByRole('dialog').getByText('비가 그친 골목에서 발견한 작은 행복.', { exact: true }).last()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -97,10 +97,7 @@ test('drafts are private; later draft edits do not change published snapshots', 
 
   await search(page, '비밀초안');
   await expect(page.getByText('기록 0개')).toBeVisible();
-  await nav(page).getByRole('button', { name: '프로필', exact: true }).click();
-  await expect(page.getByText('업로드 필렛 없음')).toBeVisible();
-
-  await nav(page).getByRole('button', { name: '＋ 책장' }).click();
+  await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await page.getByRole('button', { name: /비밀초안/ }).click();
   await publish(page, '비밀초안');
 
@@ -165,15 +162,15 @@ test('saved tags personalize the next visit and profile edits persist', async ({
   await expect(page.locator('.feed-slide').first()).toContainText('@side.b.tape');
   await expect(page.locator('.feed-slide').first()).toContainText('잠이 안 와서 만든 새벽 플레이리스트.');
 
-  await nav(page).getByRole('button', { name: '프로필', exact: true }).click();
+  await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await page.getByRole('button', { name: '프로필 편집' }).click();
   await page.getByRole('textbox', { name: '프로필 아이디' }).fill('new.diary');
   await page.getByRole('textbox', { name: '한 줄 소개' }).fill('매일 조금씩 쌓이는 나');
   await page.getByLabel('프로필 사진 변경').setInputFiles('public/images/avatar-flower.png');
   await page.getByRole('button', { name: '저장하기', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('프로필을 저장');
+  await expect(page.getByRole('status')).toContainText('저장했어요');
   await page.reload();
-  await nav(page).getByRole('button', { name: '프로필', exact: true }).click();
+  await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await expect(page.getByRole('heading', { name: '@new.diary' })).toBeVisible();
   await expect(page.getByAltText('내 프로필 사진')).toHaveJSProperty('complete', true);
 });
@@ -246,7 +243,7 @@ test('mobile and desktop layout have no horizontal overflow', async ({ page }) =
   await expect(page.locator('.feed-slide').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/screenshots/throit-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await nav(page).getByRole('button', { name: '＋ 책장' }).click();
+  await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await page.screenshot({ path: 'test-results/screenshots/throit-bookshelf.png', fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await nav(page).getByRole('button', { name: '피드', exact: true }).click();

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 test('the bookshelf is a profile page that shows my pages directly; profile edit reorders and hides them, and it survives a reload',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
- const nav=page.getByRole('navigation',{name:'하단 메뉴'});const shelf=()=>nav.getByRole('button',{name:'＋ 책장'}).click();await shelf();
+ const nav=page.getByRole('navigation',{name:'하단 메뉴'});const shelf=()=>nav.getByRole('button',{name:'책장',exact:true}).click();await shelf();
  await expect(page.getByRole('heading',{name:'@my.little.days'})).toBeVisible();await expect(page.locator('.book-cover')).toHaveCount(0);
  const write=async(title:string)=>{await page.getByRole('button',{name:/^필렛 추가$|첫 필렛 쓰기/}).first().click();await expect(page.getByTestId('editor-canvas')).toBeVisible();await page.getByRole('toolbar',{name:'편집 도구'}).getByRole('button',{name:'올리기',exact:true}).click();const d=page.getByRole('dialog',{name:'올리기'});await d.getByRole('textbox',{name:'필렛 제목',exact:true}).fill(title);await d.getByRole('button',{name:'닫기'}).click();await page.getByRole('button',{name:'책장',exact:true}).click();};
  await write('봄 산책');await write('겨울 카페');
@@ -12,3 +12,4 @@ test('the bookshelf is a profile page that shows my pages directly; profile edit
  await page.getByRole('button',{name:'프로필 편집'}).click();await dialog.getByRole('button',{name:'봄 산책 보이기'}).click();await dialog.getByRole('button',{name:'저장하기'}).click();
  await expect(tiles.locator('h3')).toHaveText(['겨울 카페','봄 산책']);await tiles.first().click();await expect(page.getByTestId('editor-canvas')).toBeVisible();
  expect(errors).toEqual([]);});
+test('the bottom menu has only the feed and the bookshelf, shown with a person icon',async({page})=>{await page.goto('/');const nav=page.getByRole('navigation',{name:'하단 메뉴'});await expect(nav.getByRole('button')).toHaveCount(2);await expect(nav.getByRole('button',{name:'프로필'})).toHaveCount(0);const shelf=nav.getByRole('button',{name:'책장',exact:true});await expect(shelf.locator('svg.lucide-user-round, svg.lucide-circle-user-round')).toHaveCount(1);await shelf.click();await expect(page.getByRole('heading',{name:'책장'})).toBeVisible();});
