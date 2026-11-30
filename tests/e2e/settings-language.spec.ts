@@ -1,0 +1,14 @@
+import { test, expect } from '@playwright/test';
+test('settings switch the whole app to English, remember it after a reload, and switch back to Korean',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
+ await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();
+ await page.getByRole('button',{name:'설정 열기'}).click();await expect(page.getByRole('heading',{name:'설정'})).toBeVisible();
+ await expect(page.getByRole('radio',{name:'한국어'})).toHaveAttribute('aria-checked','true');
+ await page.getByRole('radio',{name:'English'}).click();
+ await expect(page.getByRole('heading',{name:'Settings'})).toBeVisible();await expect(page.getByRole('radio',{name:'English'})).toHaveAttribute('aria-checked','true');await expect(page.locator('html')).toHaveAttribute('lang','en');
+ const nav=page.getByRole('navigation',{name:'Bottom menu'});await expect(nav.getByRole('button',{name:'Feed',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Back'}).click();await expect(page.getByRole('heading',{name:'Bookshelf'})).toBeVisible();await expect(page.getByRole('button',{name:'Edit profile'})).toBeVisible();
+ await page.reload();await page.getByRole('navigation',{name:'Bottom menu'}).getByRole('button',{name:'Bookshelf',exact:true}).click();await expect(page.getByRole('button',{name:'Edit profile'})).toBeVisible();
+ await page.getByRole('button',{name:'Add fillet'}).click();await expect(page.getByRole('toolbar',{name:'Editing tools'})).toBeVisible();await page.getByRole('toolbar',{name:'Editing tools'}).getByRole('button',{name:'Post',exact:true}).click();const d=page.getByRole('dialog',{name:'Post'});await expect(d.getByRole('textbox',{name:'Fillet title'})).toBeVisible();await d.getByRole('button',{name:'Close'}).click();
+ await page.getByRole('toolbar',{name:'Editing tools'}).getByRole('button',{name:'Bookshelf'}).click();
+ await page.getByRole('button',{name:'Open settings'}).click();await page.getByRole('radio',{name:'한국어'}).click();await expect(page.getByRole('heading',{name:'설정'})).toBeVisible();await expect(page.locator('html')).toHaveAttribute('lang','ko');
+ expect(errors).toEqual([]);});

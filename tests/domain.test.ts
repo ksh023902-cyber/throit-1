@@ -14,3 +14,20 @@ test('profile edit reorders my pages and hides them from the bookshelf without t
  const next=arrangeShelf(d,{pageOrder:[b.id,c.id,a.id],hiddenPageIds:[a.id,'seed-movie']});
  assert.deepEqual(next.drafts.map(x=>x.title),['둘째','메모','첫째']);assert.deepEqual(next.hiddenIds,['someone-else',a.id]);assert.deepEqual(visiblePages(next).map(x=>x.title),['둘째','메모']);
  const back=arrangeShelf(next,{pageOrder:[],hiddenPageIds:[]});assert.deepEqual(back.drafts.map(x=>x.title),['둘째','메모','첫째']);assert.deepEqual(back.hiddenIds,['someone-else']);assert.equal(visiblePages(back).length,3);});
+import { readdirSync } from 'node:fs';
+import { en, t, setLang } from '../src/lib/i18n.ts';
+test('every Korean UI string has an English translation, and t() fills placeholders',()=>{
+ const root=new URL('../src/',import.meta.url),skip=/seed\.ts$|domain\.ts$|i18n\.ts$/,missing:string[]=[];
+ const walk=(dir:URL):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(`${e.name}/`,dir)):/\.tsx?$/.test(e.name)?[new URL(e.name,dir).pathname]:[]);
+ for(const file of walk(root).filter(f=>!skip.test(f)))for(let line of readFileSync(file,'utf8').split('\n')){
+  if(/^\s*(\/\*\*|\*|\/\/)/.test(line))continue;
+  line=line.replace(/\/\*.*?\*\//g,'').replace(/pattern="[^"]*"/g,'').replace(/\['일상'[^\]]*\]/g,'');
+  for(const [tok] of line.matchAll(/\/\*.*?\*\/|`[^`]*`|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|>[^<>{}'"`]*[가-힣][^<>{}'"`]*(?=[<{])/g)){
+   if(!/[가-힣]/.test(tok)||tok.startsWith('/*'))continue;
+   if(tok.startsWith("'")){const key=tok.slice(1,-1).replace(/\\'/g,"'");if(!(key in en)&&key!=='한국어')missing.push(key);}
+   else missing.push(`untranslated ${tok}`);
+  }
+ }
+ assert.deepEqual(missing,[]);
+ assert.equal(t('올린 필렛 {n}개',{n:3}),'올린 필렛 3개');setLang('en');assert.equal(t('올린 필렛 {n}개',{n:3}),'3 posted fillets');assert.equal(t('피드'),'Feed');setLang('ko');assert.equal(t('피드'),'피드');
+});

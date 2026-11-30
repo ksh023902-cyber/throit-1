@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useState, type ChangeEvent } from 'react';
 import { Camera, ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -16,16 +17,16 @@ export function ProfileEditModal({ onClose, withLayout = false }: { onClose: () 
  const draftAvatar = useMedia(photo);
  const upload = async (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (!f) return; setBusy(true); try { setPhoto(await storeMedia(f)); } catch (err) { notify((err as Error).message); } finally { setBusy(false); } };
  const save = () => { const profile = { ...data.profile, handle: handle.trim().replace(/^@/, ''), bio, photo }; if (withLayout) saveShelf(profile, { pageOrder, hiddenPageIds: hidden }); else updateProfile(profile); onClose(); };
- return <Modal title="프로필 편집" onClose={onClose}><form onSubmit={e => { e.preventDefault(); if (handle.trim()) save(); }}>
-  <label className="avatar-upload">{draftAvatar ? <img src={draftAvatar} alt="프로필 사진 미리보기" /> : <span>✳</span>}<span className="camera-badge"><Camera size={16} /></span><input type="file" accept="image/*" aria-label="프로필 사진 변경" onChange={e => void upload(e)} /></label>
-  <label className="field">아이디<input aria-label="프로필 아이디" required pattern="[A-Za-z0-9_.가-힣]+" maxLength={24} value={handle} onChange={e => setHandle(e.target.value)} title="한글, 영문, 숫자, 마침표와 밑줄을 사용할 수 있어요." /></label>
-  <label className="field">한 줄 소개<input aria-label="한 줄 소개" maxLength={70} value={bio} onChange={e => setBio(e.target.value)} /></label>
-  {withLayout && <fieldset className="shelf-layout"><legend>필렛 배치 {pageOrder.length}</legend><p className="quiet">위아래 화살표로 책장에 놓일 순서를 바꾸고, 눈 모양으로 숨겨요. 숨긴 필렛은 피드에도 보이지 않아요.</p>
-   {pageOrder.length ? <ol className="layout-list">{pageOrder.map((id, i) => { const p = data.drafts.find(x => x.id === id)!, title = p.title || '제목 없는 필렛', off = hidden.includes(id); return <li key={id} className={off ? 'is-hidden' : ''}><span className="layout-page"><PageCanvas page={p} mini /></span><div className="layout-text"><strong>{title}</strong><span>{off ? '숨김 · ' : ''}{data.published.some(s => s.id === id) ? '게시함' : '초안'}</span></div>
-    <button type="button" className="icon-btn" aria-label={`${title} 앞으로`} disabled={i === 0} onClick={() => setPageOrder(move(pageOrder, id, -1))}><ChevronUp size={18} /></button>
-    <button type="button" className="icon-btn" aria-label={`${title} 뒤로`} disabled={i === pageOrder.length - 1} onClick={() => setPageOrder(move(pageOrder, id, 1))}><ChevronDown size={18} /></button>
-    <button type="button" className="icon-btn" aria-label={`${title} ${off ? '보이기' : '숨기기'}`} aria-pressed={off} onClick={() => setHidden(off ? hidden.filter(x => x !== id) : [...hidden, id])}>{off ? <EyeOff size={18} /> : <Eye size={18} />}</button></li>; })}</ol>
-    : <p className="quiet center layout-empty">아직 쓴 필렛이 없어요.</p>}
+ return <Modal title={t('프로필 편집')} onClose={onClose}><form onSubmit={e => { e.preventDefault(); if (handle.trim()) save(); }}>
+  <label className="avatar-upload">{draftAvatar ? <img src={draftAvatar} alt={t('프로필 사진 미리보기')} /> : <span>✳</span>}<span className="camera-badge"><Camera size={16} /></span><input type="file" accept="image/*" aria-label={t('프로필 사진 변경')} onChange={e => void upload(e)} /></label>
+  <label className="field">{t('아이디')}<input aria-label={t('프로필 아이디')} required pattern="[A-Za-z0-9_.가-힣]+" maxLength={24} value={handle} onChange={e => setHandle(e.target.value)} title={t('한글, 영문, 숫자, 마침표와 밑줄을 사용할 수 있어요.')} /></label>
+  <label className="field">{t('한 줄 소개')}<input aria-label={t('한 줄 소개')} maxLength={70} value={bio} onChange={e => setBio(e.target.value)} /></label>
+  {withLayout && <fieldset className="shelf-layout"><legend>{t('필렛 배치')} {pageOrder.length}</legend><p className="quiet">{t('위아래 화살표로 책장에 놓일 순서를 바꾸고, 눈 모양으로 숨겨요. 숨긴 필렛은 피드에도 보이지 않아요.')}</p>
+   {pageOrder.length ? <ol className="layout-list">{pageOrder.map((id, i) => { const p = data.drafts.find(x => x.id === id)!, title = p.title || t('제목 없는 필렛'), off = hidden.includes(id); return <li key={id} className={off ? 'is-hidden' : ''}><span className="layout-page"><PageCanvas page={p} mini /></span><div className="layout-text"><strong>{title}</strong><span>{off ? t('숨김 · ') : ''}{data.published.some(s => s.id === id) ? t('게시함') : t('초안')}</span></div>
+    <button type="button" className="icon-btn" aria-label={t('{title} 앞으로',{title})} disabled={i === 0} onClick={() => setPageOrder(move(pageOrder, id, -1))}><ChevronUp size={18} /></button>
+    <button type="button" className="icon-btn" aria-label={t('{title} 뒤로',{title})} disabled={i === pageOrder.length - 1} onClick={() => setPageOrder(move(pageOrder, id, 1))}><ChevronDown size={18} /></button>
+    <button type="button" className="icon-btn" aria-label={t(off ? '{title} 보이기' : '{title} 숨기기',{title})} aria-pressed={off} onClick={() => setHidden(off ? hidden.filter(x => x !== id) : [...hidden, id])}>{off ? <EyeOff size={18} /> : <Eye size={18} />}</button></li>; })}</ol>
+    : <p className="quiet center layout-empty">{t('아직 쓴 필렛이 없어요.')}</p>}
   </fieldset>}
-  <button className="primary full" disabled={busy || !handle.trim()}>{busy ? '사진 저장 중…' : '저장하기'}</button></form></Modal>;
+  <button className="primary full" disabled={busy || !handle.trim()}>{busy ? t('사진 저장 중…') : t('저장하기')}</button></form></Modal>;
 }

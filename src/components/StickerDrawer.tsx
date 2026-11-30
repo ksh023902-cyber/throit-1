@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useId, useRef, useState, type PointerEvent } from 'react';
 import { Check, Trash2, Undo2 } from 'lucide-react';
 import type { Stroke } from '../types';
@@ -21,12 +22,12 @@ export async function renderStickerPng(svg: SVGSVGElement): Promise<File> {
   const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml' }));
   try {
     const img = new Image();
-    await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error('그림을 변환하지 못했어요.')); img.src = url; });
+    await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error(t('그림을 변환하지 못했어요.'))); img.src = url; });
     const canvas = document.createElement('canvas');
     canvas.width = OUTPUT; canvas.height = OUTPUT;
     canvas.getContext('2d')!.drawImage(img, 0, 0, OUTPUT, OUTPUT);
     const cropped = trimTransparent(canvas, 10);
-    if (!cropped) throw new Error('먼저 스티커를 그려주세요.');
+    if (!cropped) throw new Error(t('먼저 스티커를 그려주세요.'));
     return new File([await png(cropped)], 'drawn-sticker.png', { type: 'image/png' });
   } finally { URL.revokeObjectURL(url); }
 }
@@ -71,26 +72,26 @@ export function StickerDrawer({ onCancel, onSave }: { onCancel: () => void; onSa
     if (!svg.current || !strokes.length) return;
     setSaving(true); setError('');
     try { await onSave(await renderStickerPng(svg.current)); }
-    catch (err) { console.error('Drawn sticker failed', err); setError((err as Error).message || '스티커를 저장하지 못했어요.'); setSaving(false); }
+    catch (err) { console.error('Drawn sticker failed', err); setError((err as Error).message || t('스티커를 저장하지 못했어요.')); setSaving(false); }
   };
   // 판 밖에서 손을 떼도 그림이 닫히지 않도록, 방금 그린 직후의 바깥 클릭은 무시해요.
   const close = () => { if (!saving && Date.now() - lastDraw.current > 400) onCancel(); };
 
-  return <Modal title="스티커 그리기" onClose={close}>
-    <div className="sticker-pad" data-testid="sticker-pad" role="img" aria-label="스티커 그림판" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={reset}>
+  return <Modal title={t('스티커 그리기')} onClose={close}>
+    <div className="sticker-pad" data-testid="sticker-pad" role="img" aria-label={t('스티커 그림판')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={reset}>
       <svg ref={svg} className="sticker-pad-ink" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <InkDefs grain={grain} />
         {strokes.map(s => <StrokeShape key={s.id} stroke={s} grain={grain} ratio={1} />)}
         {!!live.length && <StrokeShape stroke={liveStroke()} grain={grain} ratio={1} />}
       </svg>
-      {!strokes.length && !live.length && <span className="sticker-pad-hint">여기에 그려보세요</span>}
+      {!strokes.length && !live.length && <span className="sticker-pad-hint">{t('여기에 그려보세요')}</span>}
     </div>
     <PenTray inline value={settings} onChange={setSettings} />
     {error && <div role="alert" className="sticker-error">{error}</div>}
     <div className="sticker-draw-actions">
-      <button className="icon-btn bordered" aria-label="그림 되돌리기" title="되돌리기" disabled={!strokes.length || saving} onClick={() => setStrokes(s => s.slice(0, -1))}><Undo2 size={18} /></button>
-      <button className="icon-btn bordered" aria-label="그림 모두 지우기" title="모두 지우기" disabled={!strokes.length || saving} onClick={() => setStrokes([])}><Trash2 size={18} /></button>
-      <button className="primary" disabled={!strokes.length || saving} onClick={() => void save()}><Check size={18} />{saving ? '저장 중…' : '스티커로 저장'}</button>
+      <button className="icon-btn bordered" aria-label={t('그림 되돌리기')} title={t('되돌리기')} disabled={!strokes.length || saving} onClick={() => setStrokes(s => s.slice(0, -1))}><Undo2 size={18} /></button>
+      <button className="icon-btn bordered" aria-label={t('그림 모두 지우기')} title={t('모두 지우기')} disabled={!strokes.length || saving} onClick={() => setStrokes([])}><Trash2 size={18} /></button>
+      <button className="primary" disabled={!strokes.length || saving} onClick={() => void save()}><Check size={18} />{saving ? t('저장 중…') : t('스티커로 저장')}</button>
     </div>
   </Modal>;
 }

@@ -1,8 +1,9 @@
+import { t } from './i18n';
 // IMG.LY runs inference locally. Only model/runtime assets are downloaded.
 export async function cutoutSticker(file: File, progress: (message: string) => void): Promise<File> {
- if (!file.type.startsWith('image/')) throw new Error('이미지 파일을 선택해주세요.');
- if (file.size > 20 * 1024 * 1024) throw new Error('20MB 이하의 파일을 선택해주세요.');
- progress('이미지 준비 중…');
+ if (!file.type.startsWith('image/')) throw new Error(t('이미지 파일을 선택해주세요.'));
+ if (file.size > 20 * 1024 * 1024) throw new Error(t('20MB 이하의 파일을 선택해주세요.'));
+ progress(t('이미지 준비 중…'));
  const bitmap = await createImageBitmap(file);
  const scale = Math.min(1, 1536 / Math.max(bitmap.width, bitmap.height));
  const canvas = document.createElement('canvas');
@@ -10,17 +11,17 @@ export async function cutoutSticker(file: File, progress: (message: string) => v
  const ctx = canvas.getContext('2d')!; ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
  const input = await png(canvas);
  const { removeBackground } = await import('@imgly/background-removal');
- progress('배경 제거 중…');
+ progress(t('배경 제거 중…'));
  const result = await removeBackground(input, {model:'isnet_quint8',device:'cpu',proxyToWorker:true,output:{format:'image/png'},progress:(key,current,total)=>{
-  progress(key.startsWith('fetch:') && current < total ? '배경 제거 모델 준비 중…' : '배경 제거 중…');
+  progress(key.startsWith('fetch:') && current < total ? t('배경 제거 모델 준비 중…') : t('배경 제거 중…'));
  }});
  const foreground = await createImageBitmap(result); canvas.width=foreground.width;canvas.height=foreground.height;ctx.drawImage(foreground,0,0);foreground.close();
  const cropped=trimTransparent(canvas,8);
- if(!cropped) throw new Error('피사체를 찾지 못했어요. 다른 이미지를 선택해주세요.');
+ if(!cropped) throw new Error(t('피사체를 찾지 못했어요. 다른 이미지를 선택해주세요.'));
  return new File([await png(cropped)],'sticker.png',{type:'image/png'});
 }
 
-export const png = (c: HTMLCanvasElement) => new Promise<Blob>((resolve,reject) => c.toBlob(b => b ? resolve(b) : reject(new Error('이미지를 변환하지 못했어요.')), 'image/png'));
+export const png = (c: HTMLCanvasElement) => new Promise<Blob>((resolve,reject) => c.toBlob(b => b ? resolve(b) : reject(new Error(t('이미지를 변환하지 못했어요.'))), 'image/png'));
 /** 투명한 가장자리를 잘라내고 pad만큼 여백을 둔 새 캔버스를 돌려줘요. 그려진 게 없으면 null. */
 export function trimTransparent(canvas: HTMLCanvasElement, pad: number): HTMLCanvasElement | null {
  const ctx=canvas.getContext('2d')!;const {data}=ctx.getImageData(0,0,canvas.width,canvas.height);let left=canvas.width,top=canvas.height,right=-1,bottom=-1;
