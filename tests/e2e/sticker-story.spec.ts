@@ -3,6 +3,8 @@ test('a sticker handle opens its hidden story; big photos are shrunk and shown a
  await page.getByRole('button',{name:'스티커',exact:true}).click();await page.getByRole('button',{name:'☾ 스티커 추가'}).click();
  // the paperclip handle on the selected sticker opens the story dialog directly
  await canvas.getByRole('button',{name:'스티커 속 이야기 넣기'}).click();const dialog=page.getByRole('dialog',{name:'스티커에 이야기 연결'});await expect(dialog).toBeVisible();
+ // no explanatory heading; the kinds are icon buttons with accessible names
+ await expect(dialog.getByRole('heading')).toHaveCount(0);for(const n of ['글','사진','영상'])await expect(dialog.getByRole('button',{name:n,exact:true})).toHaveText('');
  await dialog.getByRole('button',{name:'사진',exact:true}).click();await expect(dialog.getByRole('button',{name:'사진 고르기'})).toBeVisible();
  const big=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=3200;c.height=2400;const x=c.getContext('2d')!;for(let i=0;i<400;i++){x.fillStyle=`hsl(${i*37%360} 70% 60%)`;x.fillRect(Math.random()*3200,Math.random()*2400,300,200);}const b:Blob=await new Promise(r=>c.toBlob(b=>r(b!),'image/jpeg',.95));return Array.from(new Uint8Array(await b.arrayBuffer()));});
  await page.getByLabel('연결할 파일',{exact:true}).setInputFiles({name:'trip.jpg',mimeType:'image/jpeg',buffer:Buffer.from(big)});await expect(dialog).toHaveCount(0);

@@ -129,3 +129,4 @@ img.story-media{background:transparent}
 .settings-options button+button{border-top:1px solid var(--line)}
 .settings-options button.active{font-weight:600}
 .settings-screen .sp-top h1{text-align:center}
+.modal-heading.no-title{justify-content:flex-end;margin-bottom:8px}.segmented.icon-tabs button{display:flex;align-items:center;justify-content:center;padding:11px 9px;color:#5f5f58}.segmented.icon-tabs button.active{color:#fff}
