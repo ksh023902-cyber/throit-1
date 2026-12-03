@@ -68,7 +68,6 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
     <div className="account-tabs" role="tablist" aria-label={t('계정')}>
       {(['login', 'signup'] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => { setMode(m); setError(''); setInfo(''); }}>{m === 'login' ? t('로그인') : t('회원가입')}</button>)}
     </div>
-    <p className="quiet">{mode === 'login' ? t('가입한 계정으로 로그인해요.') : t('Google이나 Apple 계정으로 바로 가입하거나, 이메일과 비밀번호로 가입해요.')}</p>
     <div className="account-buttons" role="tabpanel" aria-label={mode === 'login' ? t('로그인') : t('회원가입')}>
       {(['google', 'apple'] as const).map(p => <button key={p} type="button" className={`sso-btn ${p}`} disabled={off || auth.status === 'loading' || !!busy} onClick={() => start(p)}>
         {p === 'google' ? <GoogleMark /> : <AppleMark />}
@@ -83,7 +82,6 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
       </form>
     </div>
     {info && <p className="account-info-msg" aria-live="polite">{info}</p>}
-    {off && <p className="account-note" role="note">{t('로그인 서비스가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.')}</p>}
     {error && <p className="account-error" role="alert">{error}</p>}
   </fieldset>;
 }
@@ -102,12 +100,11 @@ function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack
   };
   return <section className="content-screen settings-screen forgot-screen">
     <div className="sp-top"><button className="icon-btn" aria-label={t('뒤로')} title={t('뒤로')} onClick={onBack}><ChevronLeft size={22} /></button><h1>{t('비밀번호 찾기')}</h1><span /></div>
-    <p className="quiet forgot-intro">{t('가입할 때 쓴 이메일을 적어주세요. 비밀번호를 다시 정할 수 있는 링크를 메일로 보내드려요.')}</p>
     <form className="account-email" noValidate onSubmit={send} aria-label={t('비밀번호 찾기')}>
       <label className="field"><span>{t('이메일')}</span><input type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoFocus /></label>
       <button type="submit" className="primary full" disabled={busy}>{busy ? t('보내는 중…') : sent ? t('메일 다시 보내기') : t('재설정 메일 보내기')}</button>
     </form>
-    {sent && <p className="account-info-msg" aria-live="polite">{t('비밀번호를 다시 정하는 메일을 {email}로 보냈어요.', { email: sent })} {t('메일이 안 보이면 스팸함도 확인해주세요.')}</p>}
+    {sent && <p className="account-info-msg" aria-live="polite">{t('비밀번호를 다시 정하는 메일을 {email}로 보냈어요.', { email: sent })}</p>}
     {error && <p className="account-error" role="alert">{error}</p>}
     <button type="button" className="text-button account-forgot forgot-back" onClick={onBack}>{t('로그인으로 돌아가기')}</button>
   </section>;
@@ -118,7 +115,7 @@ export function Settings({ onBack, forgotEmail }: { onBack: () => void; forgotEm
   const lang = getLang();
   // 비밀번호 찾기 화면으로 갔다가 돌아와도 적어 둔 이메일은 그대로 둬요.
   const [forgot, setForgot] = useState(forgotEmail !== undefined), [email, setEmail] = useState(forgotEmail || '');
-  if (forgot) return <ForgotPassword initialEmail={email} onBack={() => { setForgot(false); window.scrollTo(0, 0); }} />;
+  if (forgot) return <ForgotPassword initialEmail={email} onBack={() => { if (forgotEmail !== undefined) { onBack(); return; } setForgot(false); window.scrollTo(0, 0); }} />;
   return <section className="content-screen settings-screen">
     <div className="sp-top"><button className="icon-btn" aria-label={t('뒤로')} title={t('뒤로')} onClick={onBack}><ChevronLeft size={22} /></button><h1>{t('설정')}</h1><span /></div>
     <AccountSection initialEmail={email} onForgot={e => { setEmail(e); setForgot(true); window.scrollTo(0, 0); }} />
