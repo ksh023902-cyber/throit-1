@@ -179,3 +179,10 @@ img.story-media{background:transparent}
 .account-confirm .secondary{border:1px solid var(--line);background:white}
 .account-confirm .danger-fill{background:#b3261e;color:white}
 .account-group>.quiet{margin:10px 0 12px}
+.account-divider{display:flex;align-items:center;gap:12px;margin:8px 0 2px;font-size:12px;color:var(--muted)}
+.account-divider:before,.account-divider:after{content:'';flex:1;height:1px;background:var(--line)}
+.account-email{display:flex;flex-direction:column}
+.account-email .field{margin-bottom:12px}
+.account-email .primary.full{margin-top:2px;height:48px;border-radius:10px;font-size:15px;font-weight:600}
+.account-forgot{align-self:center;margin-top:8px;font-size:13px;color:var(--muted)}
+.account-info-msg{font-size:13px;color:#1f5f3a;margin:10px 0 0;line-height:1.5}

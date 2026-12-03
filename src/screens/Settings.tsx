@@ -1,7 +1,7 @@
 import { ChevronLeft, Check, LogOut, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
-import { authErrorMessage, deleteAccount, signIn, signOutAccount, useAuth, type AuthProviderId } from '../lib/auth';
+import { authErrorMessage, deleteAccount, resetPassword, signIn, signInEmail, signOutAccount, signUpEmail, useAuth, type AuthProviderId } from '../lib/auth';
 import { useStore } from '../lib/store';
 import { Modal } from '../components/Modal';
 
@@ -9,21 +9,44 @@ const providerName: Record<AuthProviderId, string> = { google: 'Google', apple: 
 const GoogleMark = () => <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
 const AppleMark = () => <svg viewBox="0 0 384 512" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>;
 
-/** 계정: 구글·애플 계정으로 로그인하거나 새로 가입하고, 로그인한 뒤에는 로그아웃·탈퇴를 할 수 있어요. */
+/** 계정: 구글·애플 계정이나 이메일·비밀번호로 로그인하거나 새로 가입하고, 로그인한 뒤에는 로그아웃·탈퇴를 할 수 있어요. */
 function AccountSection() {
   const auth = useAuth();
   const { notify } = useStore();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [busy, setBusy] = useState<AuthProviderId | 'out' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<AuthProviderId | 'email' | 'reset' | 'out' | 'delete' | null>(null);
+  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [info, setInfo] = useState('');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const off = auth.status === 'off';
 
   const start = async (p: AuthProviderId) => {
-    setError(''); setBusy(p);
+    setError(''); setInfo(''); setBusy(p);
     try {
       await signIn(p, mode); // 결과 알림은 App이 띄워요(다른 페이지로 갔다가 돌아와도 똑같이).
     } catch (e) { setError(authErrorMessage(e, p)); }
+    finally { setBusy(null); }
+  };
+  const submitEmail = async (e: FormEvent) => {
+    e.preventDefault(); setError(''); setInfo('');
+    const address = email.trim();
+    if (!address) { setError(t('먼저 이메일 주소를 적어주세요.')); return; }
+    if (mode === 'signup' && password.length < 8) { setError(t('비밀번호는 8자 이상이어야 해요.')); return; }
+    setBusy('email');
+    try {
+      if (mode === 'login') await signInEmail(address, password);
+      else { const r = await signUpEmail(address, password); if (r.needsConfirm) setInfo(t('확인 메일을 {email}로 보냈어요. 메일의 링크를 누르면 가입이 끝나요.', { email: address })); }
+      setPassword('');
+    } catch (err) { setError(authErrorMessage(err, 'email')); }
+    finally { setBusy(null); }
+  };
+  const forgot = async () => {
+    setError(''); setInfo('');
+    const address = email.trim();
+    if (!address) { setError(t('먼저 이메일 주소를 적어주세요.')); return; }
+    setBusy('reset');
+    try { await resetPassword(address); setInfo(t('비밀번호를 다시 정하는 메일을 {email}로 보냈어요.', { email: address })); }
+    catch (err) { setError(authErrorMessage(err, 'email')); }
     finally { setBusy(null); }
   };
   const out = async () => { setBusy('out'); try { await signOutAccount(); notify(t('로그아웃했어요.')); } catch { setError(t('로그아웃하지 못했어요. 다시 시도해주세요.')); } finally { setBusy(null); } };
@@ -35,7 +58,7 @@ function AccountSection() {
       <legend>{t('계정')}</legend>
       <div className="account-card">
         {u.photo ? <img className="account-photo" src={u.photo} alt={t('계정 사진')} referrerPolicy="no-referrer" /> : <span className="account-photo empty" aria-hidden="true"><UserRound size={22} /></span>}
-        <div className="account-info"><strong>{u.name || u.email || t('이름 없는 계정')}</strong>{u.name && u.email && <span>{u.email}</span>}<span className="quiet">{t('{provider}로 로그인됨', { provider: providerName[u.provider] })}</span></div>
+        <div className="account-info"><strong>{u.name || u.email || t('이름 없는 계정')}</strong>{u.name && u.email && <span>{u.email}</span>}<span className="quiet">{u.provider === 'email' ? t('이메일로 로그인됨') : t('{provider}로 로그인됨', { provider: providerName[u.provider] })}</span></div>
       </div>
       {error && <p className="account-error" role="alert">{error}</p>}
       <div className="settings-options">
@@ -52,21 +75,29 @@ function AccountSection() {
   return <fieldset className="settings-group account-group">
     <legend>{t('계정')}</legend>
     <div className="account-tabs" role="tablist" aria-label={t('계정')}>
-      {(['login', 'signup'] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => { setMode(m); setError(''); }}>{m === 'login' ? t('로그인') : t('회원가입')}</button>)}
+      {(['login', 'signup'] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => { setMode(m); setError(''); setInfo(''); }}>{m === 'login' ? t('로그인') : t('회원가입')}</button>)}
     </div>
-    <p className="quiet">{mode === 'login' ? t('가입한 Google이나 Apple 계정으로 로그인해요.') : t('비밀번호를 따로 만들 필요 없이 Google이나 Apple 계정으로 바로 가입해요.')}</p>
+    <p className="quiet">{mode === 'login' ? t('가입한 계정으로 로그인해요.') : t('Google이나 Apple 계정으로 바로 가입하거나, 이메일과 비밀번호로 가입해요.')}</p>
     <div className="account-buttons" role="tabpanel" aria-label={mode === 'login' ? t('로그인') : t('회원가입')}>
       {(['google', 'apple'] as const).map(p => <button key={p} type="button" className={`sso-btn ${p}`} disabled={off || auth.status === 'loading' || !!busy} onClick={() => start(p)}>
         {p === 'google' ? <GoogleMark /> : <AppleMark />}
         <span>{busy === p ? t('로그인 중…') : mode === 'login' ? t('{provider}로 로그인', { provider: providerName[p] }) : t('{provider}로 가입하기', { provider: providerName[p] })}</span>
       </button>)}
+      <div className="account-divider" aria-hidden="true"><span>{t('또는 이메일로')}</span></div>
+      <form className="account-email" noValidate onSubmit={submitEmail} aria-label={mode === 'login' ? t('이메일로 로그인') : t('이메일로 가입하기')}>
+        <label className="field"><span>{t('이메일')}</span><input type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} disabled={off} placeholder="you@example.com" /></label>
+        <label className="field"><span>{t('비밀번호')}</span><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} disabled={off} placeholder={mode === 'signup' ? t('8자 이상') : ''} /></label>
+        <button type="submit" className="primary full" disabled={off || auth.status === 'loading' || !!busy}>{busy === 'email' ? (mode === 'login' ? t('로그인 중…') : t('가입하는 중…')) : mode === 'login' ? t('이메일로 로그인') : t('이메일로 가입하기')}</button>
+        {mode === 'login' && <button type="button" className="text-button account-forgot" onClick={forgot} disabled={off || !!busy}>{busy === 'reset' ? t('보내는 중…') : t('비밀번호를 잊으셨나요?')}</button>}
+      </form>
     </div>
+    {info && <p className="account-info-msg" aria-live="polite">{info}</p>}
     {off && <p className="account-note" role="note">{t('로그인 서비스가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.')}</p>}
     {error && <p className="account-error" role="alert">{error}</p>}
   </fieldset>;
 }
 
-/** 설정: 계정(구글·애플 로그인·회원가입)과 앱에 보이는 글의 언어를 정해요. 고른 언어는 이 기기에 기억해요. */
+/** 설정: 계정(구글·애플·이메일 로그인·회원가입)과 앱에 보이는 글의 언어를 정해요. 고른 언어는 이 기기에 기억해요. */
 export function Settings({ onBack }: { onBack: () => void }) {
   const lang = getLang();
   return <section className="content-screen settings-screen">

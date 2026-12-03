@@ -12,7 +12,7 @@ const mockAuth = () => {
   const listeners = new Set<(u: unknown) => void>();
   const emit = (u: unknown) => listeners.forEach(f => f(u));
   (window as any).__throitAuth = {
-    onChange: (cb: (u: unknown) => void) => { listeners.add(cb); setTimeout(() => cb(read('mock-user')), 0); return () => listeners.delete(cb); },
+    onChange: (cb: (u: unknown, recovery?: boolean) => void) => { listeners.add(cb); setTimeout(() => cb(read('mock-user'), !!localStorage.getItem('mock-recovery')), 0); return () => listeners.delete(cb); },
     signIn: async (p: string) => {
       if (p === 'apple' && localStorage.getItem('mock-apple-off')) throw Object.assign(new Error('x'), { code: 'auth/operation-not-allowed' });
       const accounts: string[] = read('mock-accounts') || [];
@@ -22,6 +22,20 @@ const mockAuth = () => {
       localStorage.setItem('mock-user', JSON.stringify(user)); emit(user);
       return { user, isNew };
     },
+    signUpEmail: async (email: string, password: string) => {
+      const users = read('mock-email-users') || {};
+      if (users[email]) throw Object.assign(new Error('x'), { code: 'user_already_exists' });
+      localStorage.setItem('mock-email-users', JSON.stringify({ ...users, [email]: password }));
+      return { needsConfirm: true, result: null };
+    },
+    signInEmail: async (email: string, password: string) => {
+      if ((read('mock-email-users') || {})[email] !== password) throw Object.assign(new Error('x'), { code: 'invalid_credentials' });
+      const user = { uid: 'e-1', name: '', email, photo: '', provider: 'email' };
+      localStorage.setItem('mock-user', JSON.stringify(user)); emit(user);
+      return { user, isNew: false };
+    },
+    resetPassword: async () => {},
+    updatePassword: async (password: string) => { const u = read('mock-user'); localStorage.setItem('mock-email-users', JSON.stringify({ ...(read('mock-email-users') || {}), [u.email]: password })); },
     signOut: async () => { localStorage.removeItem('mock-user'); emit(null); },
     deleteAccount: async () => { const u = read('mock-user'); localStorage.setItem('mock-accounts', JSON.stringify((read('mock-accounts') || []).filter((x: string) => x !== u?.provider))); localStorage.removeItem('mock-user'); emit(null); },
   };
@@ -34,6 +48,7 @@ test('without sign-in keys, settings show Google and Apple buttons as not connec
   await expect(account.getByRole('tab', { name: '로그인' })).toHaveAttribute('aria-selected', 'true');
   await expect(account.getByRole('button', { name: 'Google로 로그인' })).toBeDisabled();
   await expect(account.getByRole('button', { name: 'Apple로 로그인' })).toBeDisabled();
+  await expect(account.getByRole('button', { name: '이메일로 로그인' })).toBeDisabled();
   await account.getByRole('tab', { name: '회원가입' }).click();
   await expect(account.getByRole('button', { name: 'Google로 가입하기' })).toBeDisabled();
   await expect(account.getByRole('note')).toContainText('아직 연결되지 않았어요');
@@ -83,4 +98,45 @@ test('log in with Apple shows the email when there is no name, and a clear messa
   await account.getByRole('button', { name: 'Apple로 로그인' }).click();
   await expect(account.getByText('apple@example.com')).toBeVisible();
   await expect(account.getByText('Apple로 로그인됨')).toBeVisible();
+});
+
+test('sign up with email and password, confirm by email, log in, and reset a forgotten password', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(mockAuth);
+  await page.goto('/'); await openSettings(page);
+  const account = page.getByRole('group', { name: '계정' });
+  await account.getByRole('tab', { name: '회원가입' }).click();
+  const signup = account.getByRole('form', { name: '이메일로 가입하기' });
+  await signup.getByRole('textbox', { name: '이메일' }).fill('me@example.com');
+  await signup.getByLabel('비밀번호').fill('short');
+  await signup.getByRole('button', { name: '이메일로 가입하기' }).click();
+  await expect(account.getByRole('alert')).toHaveText('비밀번호는 8자 이상이어야 해요.');
+  await signup.getByLabel('비밀번호').fill('longenough1');
+  await signup.getByRole('button', { name: '이메일로 가입하기' }).click();
+  await expect(account.getByText('확인 메일을 me@example.com로 보냈어요. 메일의 링크를 누르면 가입이 끝나요.')).toBeVisible();
+  await signup.getByLabel('비밀번호').fill('longenough1');
+  await signup.getByRole('button', { name: '이메일로 가입하기' }).click();
+  await expect(account.getByRole('alert')).toHaveText('이미 가입된 이메일이에요. 로그인해주세요.');
+
+  await account.getByRole('tab', { name: '로그인' }).click();
+  const login = account.getByRole('form', { name: '이메일로 로그인' });
+  await login.getByRole('button', { name: '비밀번호를 잊으셨나요?' }).click();
+  await expect(account.getByText('비밀번호를 다시 정하는 메일을 me@example.com로 보냈어요.')).toBeVisible();
+  await login.getByLabel('비밀번호').fill('wrong-password');
+  await login.getByRole('button', { name: '이메일로 로그인' }).click();
+  await expect(account.getByRole('alert')).toHaveText('이메일이나 비밀번호가 맞지 않아요.');
+  await login.getByLabel('비밀번호').fill('longenough1');
+  await login.getByRole('button', { name: '이메일로 로그인' }).click();
+  await expect(page.getByRole('status')).toHaveText('로그인했어요.');
+  await expect(account.getByText('이메일로 로그인됨')).toBeVisible();
+
+  // 재설정 메일의 링크로 들어온 것처럼: 새 비밀번호 창이 떠요.
+  await page.evaluate(() => localStorage.setItem('mock-recovery', '1'));
+  await page.reload();
+  const dialog = page.getByRole('dialog', { name: '새 비밀번호 정하기' });
+  await dialog.getByLabel('새 비밀번호').fill('brandnew123');
+  await dialog.getByRole('button', { name: '비밀번호 바꾸기' }).click();
+  await expect(page.getByRole('status')).toHaveText('비밀번호를 바꿨어요.');
+  await expect(dialog).toBeHidden();
+  expect(errors).toEqual([]);
 });

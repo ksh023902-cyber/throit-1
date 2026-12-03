@@ -1,26 +1,32 @@
-/** 계정 상태: 구글·애플로 로그인/회원가입하고, 이 기기에 로그인 상태를 기억해요. 실제 로그인은 Supabase가 맡아요. */
+/** 계정 상태: 구글·애플·이메일로 로그인/회원가입하고, 이 기기에 로그인 상태를 기억해요. 실제 로그인은 Supabase가 맡아요. */
 import { useEffect, useState } from 'react';
 import { authConfigured } from './authConfig';
 import { t } from './i18n';
 
 export type AuthProviderId = 'google' | 'apple';
-export type AuthUser = { uid: string; name: string; email: string; photo: string; provider: AuthProviderId };
+export type AuthUser = { uid: string; name: string; email: string; photo: string; provider: AuthProviderId | 'email' };
 export type AuthMode = 'login' | 'signup';
 export type SignInResult = { user: AuthUser; isNew: boolean; mode?: AuthMode } | null;
 export type AuthAdapter = {
-  onChange: (cb: (u: AuthUser | null) => void) => () => void;
+  /** recovery: 비밀번호 재설정 메일의 링크로 들어온 경우 */
+  onChange: (cb: (u: AuthUser | null, recovery?: boolean) => void) => () => void;
   redirectResult?: () => Promise<SignInResult>;
   signIn: (p: AuthProviderId, mode: AuthMode) => Promise<SignInResult>;
+  /** 이메일 가입. 확인 메일을 보냈으면 needsConfirm이 true예요. */
+  signUpEmail: (email: string, password: string) => Promise<{ needsConfirm: boolean; result: SignInResult }>;
+  signInEmail: (email: string, password: string) => Promise<SignInResult>;
+  resetPassword: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 };
 /** off: 로그인 서비스가 아직 연결되지 않음, loading: 확인 중 */
 export type AuthStatus = 'off' | 'loading' | 'signedOut' | 'signedIn';
-export type AuthState = { status: AuthStatus; user: AuthUser | null; lastResult: SignInResult; lastError: string };
+export type AuthState = { status: AuthStatus; user: AuthUser | null; lastResult: SignInResult; lastError: string; recovery: boolean };
 
 declare global { interface Window { __throitAuth?: AuthAdapter } }
 
-let state: AuthState = { status: 'loading', user: null, lastResult: null, lastError: '' };
+let state: AuthState = { status: 'loading', user: null, lastResult: null, lastError: '', recovery: false };
 let adapter: Promise<AuthAdapter | null> | null = null;
 const listeners = new Set<(s: AuthState) => void>();
 const set = (next: Partial<AuthState>) => { state = { ...state, ...next }; listeners.forEach(f => f(state)); };
@@ -31,7 +37,7 @@ function load(): Promise<AuthAdapter | null> {
     // 테스트에서는 window.__throitAuth로 가짜 로그인을 넣을 수 있어요.
     const a = typeof window !== 'undefined' && window.__throitAuth ? window.__throitAuth : authConfigured() ? (await import('./supabaseAuth')).createSupabaseAuth() : null;
     if (!a) { set({ status: 'off' }); return null; }
-    a.onChange(user => set({ status: user ? 'signedIn' : 'signedOut', user }));
+    a.onChange((user, recovery) => set({ status: user ? 'signedIn' : 'signedOut', user, ...(recovery ? { recovery: true } : {}) }));
     a.redirectResult?.().then(r => { if (r) set({ lastResult: r, status: 'signedIn', user: r.user }); }).catch(e => set({ lastError: authErrorMessage(e, (e as { provider?: AuthProviderId }).provider || 'google') }));
     return a;
   })().catch(() => { set({ status: 'off' }); return null; });
@@ -51,15 +57,28 @@ export function takeAuthMessage(): string {
 }
 
 export async function signIn(p: AuthProviderId, mode: AuthMode = 'login'): Promise<SignInResult> { const a = await load(); if (!a) throw Object.assign(new Error('not configured'), { code: 'throit/not-configured' }); const r = await a.signIn(p, mode); if (r) set({ lastResult: { ...r, mode }, status: 'signedIn', user: r.user }); return r; }
+const need = async () => { const a = await load(); if (!a) throw Object.assign(new Error('not configured'), { code: 'throit/not-configured' }); return a; };
+export async function signUpEmail(email: string, password: string) { const r = await (await need()).signUpEmail(email, password); if (r.result) set({ lastResult: { ...r.result, mode: 'signup' }, status: 'signedIn', user: r.result.user }); return r; }
+export async function signInEmail(email: string, password: string) { const r = await (await need()).signInEmail(email, password); if (r) set({ lastResult: { ...r, mode: 'login' }, status: 'signedIn', user: r.user }); return r; }
+export async function resetPassword(email: string) { await (await need()).resetPassword(email); }
+export async function updatePassword(password: string) { await (await need()).updatePassword(password); set({ recovery: false }); }
+export const closeRecovery = () => set({ recovery: false });
 export async function signOutAccount() { const a = await load(); await a?.signOut(); set({ status: 'signedOut', user: null, lastResult: null, lastError: '' }); }
 export async function deleteAccount() { const a = await load(); await a?.deleteAccount(); set({ status: 'signedOut', user: null, lastResult: null, lastError: '' }); }
 
 /** 로그인 오류를 사람이 읽을 수 있는 말로 바꿔요. 창을 직접 닫은 경우는 오류로 보지 않아요(빈 글). */
-export function authErrorMessage(e: unknown, p: AuthProviderId): string {
+export function authErrorMessage(e: unknown, p: AuthProviderId | 'email'): string {
   const code = (e as { code?: string })?.code || '';
+  if (code === 'invalid_credentials') return t('이메일이나 비밀번호가 맞지 않아요.');
+  if (code === 'email_not_confirmed') return t('아직 이메일 확인을 하지 않았어요. 받은 메일의 링크를 눌러주세요.');
+  if (code === 'user_already_exists' || code === 'email_exists') return t('이미 가입된 이메일이에요. 로그인해주세요.');
+  if (code === 'weak_password') return t('비밀번호가 너무 쉬워요. 8자 이상으로 더 길게 정해주세요.');
+  if (code === 'email_address_invalid' || code === 'validation_failed' && p === 'email') return t('이메일 주소를 다시 확인해주세요.');
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') return t('잠깐 사이에 너무 많이 시도했어요. 잠시 후 다시 시도해주세요.');
+  if (code === 'email_provider_disabled' || code === 'signup_disabled') return t('지금은 이메일 가입을 받을 수 없어요.');
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return '';
   if (code === 'throit/not-configured') return t('로그인 서비스가 아직 연결되지 않았어요.');
-  if (code === 'auth/operation-not-allowed' || code === 'auth/invalid-oauth-provider' || code === 'auth/invalid-oauth-client-id') return p === 'apple' ? t('Apple 로그인이 아직 준비되지 않았어요.') : t('Google 로그인이 아직 준비되지 않았어요.');
+  if (code === 'auth/operation-not-allowed' || code === 'auth/invalid-oauth-provider' || code === 'auth/invalid-oauth-client-id') return p === 'email' ? t('지금은 이메일 가입을 받을 수 없어요.') : p === 'apple' ? t('Apple 로그인이 아직 준비되지 않았어요.') : t('Google 로그인이 아직 준비되지 않았어요.');
   if (code === 'auth/unauthorized-domain') return t('이 주소에서는 아직 로그인을 쓸 수 없어요. 로그인 서비스 설정에 이 주소를 추가해야 해요.');
   if (code === 'auth/account-exists-with-different-credential') return t('같은 이메일로 다른 방법을 써서 가입한 계정이 있어요. 처음 가입한 방법으로 로그인해주세요.');
   if (code === 'auth/network-request-failed') return t('인터넷 연결을 확인하고 다시 시도해주세요.');

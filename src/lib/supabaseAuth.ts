@@ -1,12 +1,13 @@
-/** Supabase로 구글·애플 로그인을 처리해요. 설정이 있을 때만 불러와서, 설정이 없으면 앱 크기에 영향을 주지 않아요. */
-import { createClient, type User } from '@supabase/supabase-js';
+/** Supabase로 구글·애플·이메일 로그인을 처리해요. 설정이 있을 때만 불러와서, 설정이 없으면 앱 크기에 영향을 주지 않아요. */
+import { createClient, type AuthError, type User } from '@supabase/supabase-js';
 import { supabaseConfig } from './authConfig';
 import type { AuthAdapter, AuthMode, AuthProviderId, AuthUser } from './auth';
 
 const PENDING = 'throit-auth-pending';
 const toUser = (u: User): AuthUser => {
   const m = u.user_metadata || {};
-  const provider: AuthProviderId = (u.app_metadata?.provider === 'apple' || m.iss?.includes?.('apple')) ? 'apple' : 'google';
+  const pr = u.app_metadata?.provider;
+  const provider: AuthUser['provider'] = pr === 'apple' ? 'apple' : pr === 'google' ? 'google' : 'email';
   return { uid: u.id, name: m.full_name || m.name || '', email: u.email || m.email || '', photo: m.avatar_url || m.picture || '', provider };
 };
 /** 처음 만든 계정이면 가입 시각과 마지막 로그인 시각이 거의 같아요. */
@@ -16,14 +17,21 @@ const authError = (text: string) => {
   return Object.assign(new Error(text), { code });
 };
 
+/** Supabase 오류 코드를 그대로 넘겨서 auth.ts가 알맞은 말로 바꿔요. */
+const fail = (e: AuthError) => Object.assign(new Error(e.message), { code: e.code || (/invalid login/i.test(e.message) ? 'invalid_credentials' : /not confirmed/i.test(e.message) ? 'email_not_confirmed' : /already registered/i.test(e.message) ? 'user_already_exists' : /rate limit/i.test(e.message) ? 'over_email_send_rate_limit' : 'auth/unknown') });
+/** 로그인·메일 링크가 돌아올 사이트 첫 화면 주소(throit.com처럼 루트에 있든, 하위 경로에 있든 맞게). */
+const home = () => new URL(import.meta.env.BASE_URL || '/', location.href.split(/[?#]/)[0]).href;
+
 export function createSupabaseAuth(): AuthAdapter {
+  // 메일 링크(가입 확인)로 들어왔는지 알려고, Supabase가 주소를 지우기 전에 읽어 둬요.
+  const cameWithCode = new URLSearchParams(location.search).has('code');
   // 로그인하고 돌아오면 주소의 ?code=…를 읽어 세션을 만들어요(PKCE). 세션은 이 기기 localStorage에 기억돼요.
   const sb = createClient(supabaseConfig.url, supabaseConfig.anonKey, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
   const pending = (): { provider: AuthProviderId; mode: AuthMode } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
   return {
     onChange: cb => {
       void sb.auth.getSession().then(({ data }) => cb(data.session ? toUser(data.session.user) : null));
-      const { data } = sb.auth.onAuthStateChange((_e, s) => cb(s ? toUser(s.user) : null));
+      const { data } = sb.auth.onAuthStateChange((e, s) => cb(s ? toUser(s.user) : null, e === 'PASSWORD_RECOVERY'));
       return () => data.subscription.unsubscribe();
     },
     redirectResult: async () => {
@@ -35,19 +43,44 @@ export function createSupabaseAuth(): AuthAdapter {
         history.replaceState(null, '', location.pathname);
         throw Object.assign(authError(err), { provider: p?.provider || 'google' });
       }
-      if (!p) return null;
+      if (!p && !cameWithCode) return null;
       const { data } = await sb.auth.getSession();
       sessionStorage.removeItem(PENDING);
       if (!data.session) return null;
-      return { user: toUser(data.session.user), isNew: isNewUser(data.session.user), mode: p.mode };
+      const u = data.session.user;
+      // 비밀번호 재설정 링크로 들어오면 알림 대신 새 비밀번호 창이 떠요.
+      if (!p && u.recovery_sent_at && Date.now() - Date.parse(u.recovery_sent_at) < 3600_000 && !isNewUser(u)) return null;
+      return { user: toUser(u), isNew: isNewUser(u), mode: p?.mode || 'signup' };
     },
     signIn: async (provider, mode) => {
       sessionStorage.setItem(PENDING, JSON.stringify({ provider, mode }));
-      const redirectTo = new URL(import.meta.env.BASE_URL || '/', location.href).href;
-      const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
+      const redirectTo = home();
+      const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
       if (error) { sessionStorage.removeItem(PENDING); throw authError(error.message); }
+      // 넘어가기 전에 Supabase 설정이 끝났는지 확인해요. 설정이 빠져 있으면 Supabase가 이상한 글만 보여주는 화면으로 가지 않고, 여기서 알려줘요.
+      const check = await fetch(data.url, { redirect: 'manual' }).catch(() => null);
+      if (check && check.type !== 'opaqueredirect' && check.status >= 400) {
+        sessionStorage.removeItem(PENDING);
+        const body = await check.json().catch(() => ({})) as { msg?: string; error_description?: string };
+        throw authError(body.msg || body.error_description || 'provider error');
+      }
+      location.assign(data.url);
       return null; // 구글·애플 화면으로 넘어가요. 돌아오면 redirectResult가 결과를 알려줘요.
     },
+    signUpEmail: async (email, password) => {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: home() } });
+      if (error) throw fail(error);
+      // 이미 가입된 이메일이면 Supabase가 빈 계정을 돌려줘요(누가 가입했는지 숨기려고).
+      if (data.user && !data.session && data.user.identities?.length === 0) throw Object.assign(new Error('exists'), { code: 'user_already_exists' });
+      return data.session ? { needsConfirm: false, result: { user: toUser(data.session.user), isNew: true } } : { needsConfirm: true, result: null };
+    },
+    signInEmail: async (email, password) => {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw fail(error);
+      return { user: toUser(data.user), isNew: false };
+    },
+    resetPassword: async email => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: home() }); if (error) throw fail(error); },
+    updatePassword: async password => { const { error } = await sb.auth.updateUser({ password }); if (error) throw fail(error); },
     signOut: async () => { await sb.auth.signOut(); },
     deleteAccount: async () => {
       // 계정 삭제는 Supabase에 만들어 둔 delete_user 함수가 맡아요(README 참고).

@@ -39,8 +39,8 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 - `src/components/StickerOpener.tsx`: 글·사진·영상 공통 첨부 뷰어
 - `src/lib/domain.ts`: 검색·추천·게시 스냅샷 로직
 - `src/lib/seed.ts`: 피드 예시 필렛 7개. 손으로 꾸민 다이어리처럼 손글씨, 사진 인화, 손그림 스티커, 테이프를 겹치되 페이지마다 구도·소재·색을 달리했습니다(검은 종이 영화 기록, 쿠폰 카드 카페, 걱정 유리병, 포토스트립 제주 여행, 보라 잉크 필사, 레코드 플레이리스트, 24시간 원형 시간표). 그림과 사진은 `public/images/seeds/`에 있고, 앱을 열 때 예시만 최신 것으로 바꾸고 내 필렛과 보관은 그대로 둡니다.
-- `src/screens/Settings.tsx`: 설정 화면(책장의 톱니바퀴). 계정(구글·애플 로그인·회원가입, 로그아웃, 탈퇴)과 한국어·English 언어 전환
-- `src/lib/auth.ts`, `src/lib/supabaseAuth.ts`, `src/lib/authConfig.ts`: 구글·애플 로그인. Supabase Auth를 쓰고, 설정값이 없으면 로그인 버튼이 ‘아직 연결되지 않음’ 상태로 보이고 Supabase 코드는 불러오지 않습니다
+- `src/screens/Settings.tsx`: 설정 화면(책장의 톱니바퀴). 계정(구글·애플·이메일 로그인·회원가입, 비밀번호 찾기, 로그아웃, 탈퇴)과 한국어·English 언어 전환
+- `src/lib/auth.ts`, `src/lib/supabaseAuth.ts`, `src/lib/authConfig.ts`: 구글·애플·이메일 로그인과 회원가입(비밀번호 찾기 포함). Supabase Auth를 쓰고, 설정값이 없으면 로그인 버튼이 ‘아직 연결되지 않음’ 상태로 보이고 Supabase 코드는 불러오지 않습니다
 - `src/lib/i18n.ts`: 화면 글 번역. 한국어 문장을 열쇠로 영어 사전에서 찾고, 고른 언어는 `localStorage`의 `throit-language`에 저장합니다. 새 한국어 문구를 넣으면 `t('...')`로 감싸고 영어 번역을 추가하세요(`npm test`가 빠진 번역을 잡습니다). 샘플 필렛 내용과 사용자가 쓴 글은 번역하지 않습니다.
 - `src/lib/storage.ts`: IndexedDB 상태와 미디어 Blob 저장
 - `src/lib/store.tsx`: 저장 큐, 오류 표시, 저장 재시도
@@ -67,13 +67,15 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 
 `@imgly/background-removal` 1.7.0으로 브라우저 내에서 배경을 제거합니다. 첫 사용 시 IMG.LY CDN에서 모델을 다운로드합니다. 원본 이미지는 서버에 전송하지 않습니다. 결과를 투명 PNG로 변환하고 피사체 주위 여백을 잘라 IndexedDB에 저장합니다. 해당 라이브러리는 AGPL-3.0 라이선스입니다. 공식 안내: https://github.com/imgly/background-removal-js
 
-## 로그인(구글·애플) 연결
+## 로그인(구글·애플·이메일) 연결
+
+이메일·비밀번호 가입은 Supabase에서 기본으로 켜져 있어 따로 할 일이 없습니다. 가입하면 확인 메일이 가고, 링크를 누르면 가입이 끝납니다. Supabase 기본 메일 발송은 시간당 보낼 수 있는 수가 적어서, 사용자가 많아지면 Authentication → Emails → SMTP Settings에 메일 서비스를 연결하세요. 비밀번호 찾기 메일의 링크로 들어오면 새 비밀번호 창이 뜹니다(`src/components/PasswordRecoveryModal.tsx`).
 
 로그인은 Supabase Auth(무료 요금제로 충분)를 씁니다. GitHub Pages에는 서버가 없어서 로그인 처리를 Supabase가 맡습니다. 버튼을 누르면 구글·애플 화면으로 넘어갔다가 사이트로 돌아옵니다.
 
 1. [Supabase](https://supabase.com/dashboard)에서 새 프로젝트를 만듭니다.
-2. Authentication → URL Configuration에서 Site URL을 `https://ksh023902-cyber.github.io/throit-1/`로, Redirect URLs에 `https://ksh023902-cyber.github.io/throit-1/**`를 추가합니다(로컬 개발은 `http://127.0.0.1:5173/**`도).
-3. Google: [Google Cloud 콘솔](https://console.cloud.google.com/apis/credentials)에서 OAuth 동의 화면을 만들고, ‘OAuth 클라이언트 ID’(웹 애플리케이션)를 만듭니다. 승인된 JavaScript 원본은 `https://ksh023902-cyber.github.io`, 승인된 리디렉션 URI는 `https://<프로젝트ID>.supabase.co/auth/v1/callback`입니다. 받은 클라이언트 ID와 보안 비밀을 Supabase Authentication → Sign In / Providers → Google에 넣고 켭니다(보안 비밀은 Supabase에만 넣고 저장소에는 넣지 않습니다).
+2. Authentication → URL Configuration에서 Site URL을 `https://throit.com`으로, Redirect URLs에 `https://throit.com/**`, `https://www.throit.com/**`를 추가합니다(로컬 개발은 `http://127.0.0.1:5173/**`도).
+3. Google: [Google Cloud 콘솔](https://console.cloud.google.com/apis/credentials)에서 OAuth 동의 화면을 만들고, ‘OAuth 클라이언트 ID’(웹 애플리케이션)를 만듭니다. 승인된 JavaScript 원본은 `https://throit.com`, `https://www.throit.com`, 승인된 리디렉션 URI는 `https://<프로젝트ID>.supabase.co/auth/v1/callback`입니다. 받은 클라이언트 ID와 보안 비밀을 Supabase Authentication → Sign In / Providers → Google에 넣고 켭니다(보안 비밀은 Supabase에만 넣고 저장소에는 넣지 않습니다).
 4. GitHub 저장소 Settings → Secrets and variables → Actions → **Variables** 탭에 아래 두 값을 넣고, Actions에서 ‘Deploy to GitHub Pages’를 다시 실행합니다(공개용 값입니다. `service_role`/secret 키는 절대 넣지 마세요).
    - `SUPABASE_URL` = Project URL (예: `https://abcd1234.supabase.co`)
    - `SUPABASE_ANON_KEY` = anon public 키 또는 publishable 키
