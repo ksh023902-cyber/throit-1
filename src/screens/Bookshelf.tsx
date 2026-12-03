@@ -33,7 +33,7 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
  useEffect(()=>{if(!dragging)return;const move=(e:globalThis.PointerEvent)=>{e.preventDefault();setDrag(d=>d&&{...d,x:e.clientX,y:e.clientY});const over=document.elementsFromPoint(e.clientX,e.clientY).map(el=>(el as HTMLElement).closest<HTMLElement>('[data-arrange-id]')).find(el=>el&&el.dataset.arrangeId!==dragging);if(over)setOrder(o=>{if(!o)return o;const to=o.indexOf(over.dataset.arrangeId!);return to>=0&&to!==o.indexOf(dragging)?shift(o,dragging,to):o;});if(e.clientY<90)window.scrollBy(0,-14);else if(e.clientY>window.innerHeight-130)window.scrollBy(0,14);};const end=()=>setDrag(null);window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);};},[dragging]);
  const write=()=>onEdit(addPage(data.diaries[0]?.id??addDiary(t('내 작은 날들'))),true);
  return <section className="content-screen shelf-profile">
-  <div className="sp-top"><span/><h1>{t('책장')}</h1><span/></div>
+  <h1 className="sr-only">{t('책장')}</h1>
   <div className="sp-head">
    <span aria-hidden="true"/>
    <div className="sp-profile">
