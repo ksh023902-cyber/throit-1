@@ -89,3 +89,19 @@ test('signed in: a posted fillet is shared so other people can see it', async ({
   await d.getByRole('button', { name: '올리기', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any[]) => c[0] === 'post'))).toEqual([['post', 'u-me', '함께 보는 필렛', false]]);
 });
+
+test('a fillet opened from the feed shows the page, then its title, then hashtags with like, comment and an icon-only save button', async ({ page }) => {
+  await page.addInitScript(mockSocial, true);
+  await page.goto('/');
+  await slide(page).getByRole('button', { name: /크게 보기$/ }).click();
+  const v = page.getByRole('dialog', { name: '엔딩 크레딧이 끝날 때까지' });
+  const boxes = await Promise.all([v.locator('.paper').first(), v.locator('.viewer-title'), v.locator('.viewer-tags')].map(l => l.boundingBox()));
+  expect(boxes[0]!.y).toBeLessThan(boxes[1]!.y); expect(boxes[1]!.y).toBeLessThan(boxes[2]!.y);
+  await expect(v.locator('.viewer-tags')).toContainText('#영화');
+  const save = v.getByRole('button', { name: '보관하기', exact: true });
+  await expect(save).toHaveText('');
+  const [tags, like] = await Promise.all([v.locator('.viewer-tags').boundingBox(), v.getByRole('button', { name: '좋아요 (0)' }).boundingBox()]);
+  expect(Math.abs(tags!.y + tags!.height / 2 - (like!.y + like!.height / 2))).toBeLessThan(16);
+  await save.click();
+  await expect(v.getByRole('button', { name: '보관됨' })).toHaveAttribute('aria-pressed', 'true');
+});

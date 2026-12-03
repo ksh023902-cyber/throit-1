@@ -214,3 +214,7 @@ img.story-media{background:transparent}
 .storage-status.device svg{color:#b26a00}
 .storage-status.cloud svg{color:#2f6f4f}
 .storage-ok{background:var(--ink)!important}
+.viewer-title{margin:16px 0 6px;font-size:19px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.modal .viewer-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
+.viewer-tags{display:flex;flex-wrap:wrap;gap:4px 8px;min-width:0;font-size:14px;color:var(--muted)}
+.viewer-actions{flex-shrink:0}.viewer-actions .save-btn{padding:0 10px}.viewer-actions .save-btn.on{background:#292927;color:#fff;border-color:#292927}

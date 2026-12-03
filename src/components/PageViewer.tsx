@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import type { DiaryPage } from '../types';
 import { useStore } from '../lib/store';
-import { useAuthor } from '../lib/social';
 import { Modal } from './Modal';
 import { PageCanvas } from './PageCanvas';
 import { CommentButton, CommentsSheet, LikeButton } from './Social';
-export function PageViewer({page,onClose}:{page:DiaryPage;onClose:()=>void}){const {data,toggleSaved}=useStore();const author=useAuthor(page.authorId);const [comments,setComments]=useState(false);const saved=data.savedIds.includes(page.id);return <Modal title={page.title||t('제목 없는 필렛')} onClose={onClose} wide><div className="viewer-meta"><span>@{author.handle}</span>{page.publishedAt&&<div className="viewer-actions"><LikeButton postId={page.id}/><CommentButton postId={page.id} onOpen={()=>setComments(true)}/><button className={`pill ${saved?'filled':''}`} onClick={()=>toggleSaved(page.id)}>{saved?<BookmarkCheck size={17}/>:<Bookmark size={17}/>} {saved?t('보관됨'):t('보관하기')}</button></div>}</div><PageCanvas page={page}/>{comments&&<CommentsSheet postId={page.id} onClose={()=>setComments(false)}/>}</Modal>;}
+/** 필렛 크게 보기: 맨 위에 페이지, 그 아래 제목, 그 아래 해시태그와 좋아요·댓글·보관. */
+export function PageViewer({page,onClose}:{page:DiaryPage;onClose:()=>void}){const {data,toggleSaved}=useStore();const [comments,setComments]=useState(false);const saved=data.savedIds.includes(page.id);const title=page.title||t('제목 없는 필렛');
+ return <Modal title={title} onClose={onClose} wide hideTitle><PageCanvas page={page}/><h2 className="viewer-title">{title}</h2><div className="viewer-meta"><div className="viewer-tags">{page.tags.map(tag=><span key={tag}>#{tag}</span>)}</div>{page.publishedAt&&<div className="viewer-actions"><LikeButton postId={page.id}/><CommentButton postId={page.id} onOpen={()=>setComments(true)}/><button className={`social-btn save-btn ${saved?'on':''}`} aria-pressed={saved} aria-label={saved?t('보관됨'):t('보관하기')} title={saved?t('보관됨'):t('보관하기')} onClick={()=>toggleSaved(page.id)}>{saved?<BookmarkCheck size={20}/>:<Bookmark size={20}/>}</button></div>}</div>{comments&&<CommentsSheet postId={page.id} onClose={()=>setComments(false)}/>}</Modal>;}
