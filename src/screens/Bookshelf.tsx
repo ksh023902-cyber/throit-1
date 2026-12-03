@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, Feather, GripVertical, LayoutGrid, Move, PenLine, Plus, Settings as SettingsIcon, X, Bookmark, EyeOff, Eye } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Feather, GripVertical, LayoutGrid, Move, PenLine, Plus, UserCog as SettingsIcon, X, Bookmark, EyeOff, Eye } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useMedia } from '../lib/storage';
 import { visiblePages } from '../lib/domain';
