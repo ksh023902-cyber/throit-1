@@ -154,3 +154,28 @@ img.story-media{background:transparent}
 .settings-options button.active{font-weight:600}
 .settings-screen .sp-top h1{text-align:center}
 .modal-heading.no-title{justify-content:flex-end;margin-bottom:8px}.segmented.icon-tabs button{display:flex;align-items:center;justify-content:center;padding:11px 9px;color:#5f5f58}.segmented.icon-tabs button.active{color:#fff}
+
+/* 설정 > 계정: 구글·애플 로그인과 회원가입 */
+.account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-top:10px;border-radius:10px;background:#efefeb}
+.account-tabs button{padding:9px 0;border-radius:7px;font-size:14px;color:var(--muted)}
+.account-tabs button.active{background:white;color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0001}
+.account-buttons{display:flex;flex-direction:column;gap:10px}
+.sso-btn{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:10px;font-size:15px;font-weight:600}
+.sso-btn.google{background:white;color:#1f1f1f;border:1px solid #d7d7d2}
+.sso-btn.apple{background:#000;color:white;border:1px solid #000}
+.sso-btn:disabled{opacity:.45;cursor:not-allowed}
+.account-note{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+.account-error{font-size:13px;color:#b3261e;margin:10px 0 0;line-height:1.5}
+.account-card{display:flex;align-items:center;gap:14px;margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:white}
+.account-photo{width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.account-photo.empty{display:grid;place-items:center;background:#efefeb;color:var(--muted)}
+.account-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.account-info strong,.account-info span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-info span{font-size:13px}
+.settings-options button.danger{color:#b3261e}
+.settings-options button:disabled{opacity:.5}
+.account-confirm{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.account-confirm button{padding:10px 16px;border-radius:9px;font-size:14px;font-weight:600}
+.account-confirm .secondary{border:1px solid var(--line);background:white}
+.account-confirm .danger-fill{background:#b3261e;color:white}
+.account-group>.quiet{margin:10px 0 12px}

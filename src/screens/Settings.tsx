@@ -1,11 +1,78 @@
-import { ChevronLeft, Check } from 'lucide-react';
+import { ChevronLeft, Check, LogOut, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
+import { authErrorMessage, deleteAccount, signIn, signOutAccount, useAuth, type AuthProviderId } from '../lib/auth';
+import { useStore } from '../lib/store';
+import { Modal } from '../components/Modal';
 
-/** 설정: 앱에 보이는 글의 언어를 한국어·영어 중에서 골라요. 고른 언어는 이 기기에 기억해요. */
+const providerName: Record<AuthProviderId, string> = { google: 'Google', apple: 'Apple' };
+const GoogleMark = () => <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
+const AppleMark = () => <svg viewBox="0 0 384 512" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>;
+
+/** 계정: 구글·애플 계정으로 로그인하거나 새로 가입하고, 로그인한 뒤에는 로그아웃·탈퇴를 할 수 있어요. */
+function AccountSection() {
+  const auth = useAuth();
+  const { notify } = useStore();
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [busy, setBusy] = useState<AuthProviderId | 'out' | 'delete' | null>(null);
+  const [error, setError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const off = auth.status === 'off';
+
+  const start = async (p: AuthProviderId) => {
+    setError(''); setBusy(p);
+    try {
+      const r = await signIn(p);
+      if (r) notify(r.isNew ? t('가입을 완료했어요. 환영해요!') : mode === 'signup' ? t('이미 가입된 계정이라 로그인했어요.') : t('로그인했어요.'));
+    } catch (e) { setError(authErrorMessage(e, p)); }
+    finally { setBusy(null); }
+  };
+  const out = async () => { setBusy('out'); try { await signOutAccount(); notify(t('로그아웃했어요.')); } catch { setError(t('로그아웃하지 못했어요. 다시 시도해주세요.')); } finally { setBusy(null); } };
+  const remove = async () => { setBusy('delete'); setError(''); try { await deleteAccount(); setConfirmDelete(false); notify(t('탈퇴했어요. 그동안 고마웠어요.')); } catch (e) { setConfirmDelete(false); setError(authErrorMessage(e, auth.user?.provider || 'google')); } finally { setBusy(null); } };
+
+  if (auth.status === 'signedIn' && auth.user) {
+    const u = auth.user;
+    return <fieldset className="settings-group account-group">
+      <legend>{t('계정')}</legend>
+      <div className="account-card">
+        {u.photo ? <img className="account-photo" src={u.photo} alt={t('계정 사진')} referrerPolicy="no-referrer" /> : <span className="account-photo empty" aria-hidden="true"><UserRound size={22} /></span>}
+        <div className="account-info"><strong>{u.name || u.email || t('이름 없는 계정')}</strong>{u.name && u.email && <span>{u.email}</span>}<span className="quiet">{t('{provider}로 로그인됨', { provider: providerName[u.provider] })}</span></div>
+      </div>
+      {error && <p className="account-error" role="alert">{error}</p>}
+      <div className="settings-options">
+        <button type="button" onClick={out} disabled={!!busy}><span>{t('로그아웃')}</span><LogOut size={18} /></button>
+        <button type="button" className="danger" onClick={() => setConfirmDelete(true)} disabled={!!busy}><span>{t('회원 탈퇴')}</span></button>
+      </div>
+      {confirmDelete && <Modal title={t('회원 탈퇴')} onClose={() => setConfirmDelete(false)}>
+        <p className="quiet">{t('계정을 지우면 되돌릴 수 없어요. 이 기기에 저장된 필렛은 그대로 남아요.')}</p>
+        <div className="account-confirm"><button type="button" className="secondary" onClick={() => setConfirmDelete(false)}>{t('취소')}</button><button type="button" className="danger-fill" onClick={remove} disabled={busy === 'delete'}>{busy === 'delete' ? t('탈퇴하는 중…') : t('탈퇴하기')}</button></div>
+      </Modal>}
+    </fieldset>;
+  }
+
+  return <fieldset className="settings-group account-group">
+    <legend>{t('계정')}</legend>
+    <div className="account-tabs" role="tablist" aria-label={t('계정')}>
+      {(['login', 'signup'] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => { setMode(m); setError(''); }}>{m === 'login' ? t('로그인') : t('회원가입')}</button>)}
+    </div>
+    <p className="quiet">{mode === 'login' ? t('가입한 Google이나 Apple 계정으로 로그인해요.') : t('비밀번호를 따로 만들 필요 없이 Google이나 Apple 계정으로 바로 가입해요.')}</p>
+    <div className="account-buttons" role="tabpanel" aria-label={mode === 'login' ? t('로그인') : t('회원가입')}>
+      {(['google', 'apple'] as const).map(p => <button key={p} type="button" className={`sso-btn ${p}`} disabled={off || auth.status === 'loading' || !!busy} onClick={() => start(p)}>
+        {p === 'google' ? <GoogleMark /> : <AppleMark />}
+        <span>{busy === p ? t('로그인 중…') : mode === 'login' ? t('{provider}로 로그인', { provider: providerName[p] }) : t('{provider}로 가입하기', { provider: providerName[p] })}</span>
+      </button>)}
+    </div>
+    {off && <p className="account-note" role="note">{t('로그인 서비스가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.')}</p>}
+    {error && <p className="account-error" role="alert">{error}</p>}
+  </fieldset>;
+}
+
+/** 설정: 계정(구글·애플 로그인·회원가입)과 앱에 보이는 글의 언어를 정해요. 고른 언어는 이 기기에 기억해요. */
 export function Settings({ onBack }: { onBack: () => void }) {
   const lang = getLang();
   return <section className="content-screen settings-screen">
     <div className="sp-top"><button className="icon-btn" aria-label={t('뒤로')} title={t('뒤로')} onClick={onBack}><ChevronLeft size={22} /></button><h1>{t('설정')}</h1><span /></div>
+    <AccountSection />
     <fieldset className="settings-group">
       <legend>{t('언어')}</legend>
       <p className="quiet">{t('앱에 보이는 글의 언어를 골라요. 이 기기에만 저장돼요.')}</p>
