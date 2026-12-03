@@ -66,3 +66,8 @@ test('next to the move icon, icon buttons open saved fillets and hidden fillets,
 test('the profile page does not show the word “책장” as a title',async({page})=>{await page.goto('/');await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();await expect(page.getByRole('heading',{name:'@my.little.days'})).toBeVisible();
  const visible=await page.locator('main').getByText('책장',{exact:true}).evaluateAll(els=>els.filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1;}).length);expect(visible).toBe(0);});
 test('the throit logo is just the word, with no small picture beside it',async({page})=>{await page.goto('/');const logo=page.getByRole('button',{name:'throit 피드 홈'});await expect(logo).toHaveText('throit');await expect(logo.locator('span, svg, img')).toHaveCount(0);});
+test('the screen above the bottom menu is black, and like/comment/save show white line icons with no button background',async({page})=>{await page.goto('/');
+ expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.app-shell')!).backgroundColor)).toBe('rgb(0, 0, 0)');
+ const btns=page.locator('.feed-slide').first().locator('.social-btn, .save-button');await expect(btns.first()).toBeVisible();
+ const looks=await btns.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.borderTopWidth];}));
+ expect(looks.length).toBeGreaterThanOrEqual(3);for(const [bg,color] of looks){expect(bg).toBe('rgba(0, 0, 0, 0)');expect(color).toBe('rgb(255, 255, 255)');}});

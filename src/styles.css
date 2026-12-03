@@ -220,3 +220,14 @@ img.story-media{background:transparent}
 .viewer-actions{flex-shrink:0}.viewer-actions .save-btn{padding:0 10px}.viewer-actions .save-btn.on{background:#292927;color:#fff;border-color:#292927}
 @media(max-width:640px){.modal-shade.full{padding:0;align-items:stretch}.modal.full{max-width:none;max-height:none;min-height:100dvh;border-radius:0;padding:8px 8px calc(20px + env(safe-area-inset-bottom));box-shadow:none}.modal.full .modal-heading{margin-bottom:6px}.modal.full .viewer-title,.modal.full .viewer-meta{padding:0 6px}}
 @media(max-width:640px){.modal.full{padding:0 0 calc(20px + env(safe-area-inset-bottom))}.modal.full .modal-heading{margin:0;padding:6px 8px}.modal.full .paper{width:100%;max-width:none;max-height:none;height:auto;box-shadow:none;border:0;border-radius:0}.modal.full .viewer-title,.modal.full .viewer-meta{padding:0 14px}}
+/* 검은 배경: 아래 메뉴 위쪽은 검게, 글자와 아이콘은 밝게. 팝업 창 안은 원래 밝은 색 그대로예요. */
+html,body{background:#000}.app-shell{background:#000;color:#f1f1ec}.site-header{border-bottom-color:#2a2a28}.wordmark,.site-header .icon-btn{color:#f5f5f0}
+.icon-btn:hover{background:#ffffff14}.modal .icon-btn:hover{background:#eeeeeb}
+.modal,.modal-shade{color:#252523}.toast{background:#f4f4eff5;color:#1d1d1b}
+.app-shell .social-btn,.app-shell .save-button,.app-shell .save-button.saved,.app-shell .save-button:hover{background:none;border:0;box-shadow:none;color:#fff}
+.sp-btn{background:#232321;color:#f1f1ec}.sp-btn:hover{background:#2e2e2b}.sp-bio{color:#cfcfc8}.sp-stats span{color:#a8a8a0}.sp-stats{border-top-color:#333}.sp-grid,.sp-grid-bar+.sp-grid{border-top-color:#2a2a28}.sp-grid-label{color:#d6d6cf}
+.sp-move-btn.icon-btn{background:transparent;border-color:#4a4a46;color:#f1f1ec}.sp-move-btn.icon-btn:hover{background:#ffffff14}
+.sp-grid.is-arranging{background:#1a1a18}.sp-grid-bar.arranging{background:#1f1f1d;border:1px solid #333}
+.empty-state,.empty-state h2{color:#bdbdb5}.app-shell .primary{background:#f4f4ef;color:#111}.app-shell .primary:hover{background:#ddddd6}.modal .primary{background:#242423;color:#fff}.modal .primary:hover{background:#42423e}
+.quiet{color:#a5a59e}.modal .quiet{color:#85857f}.search-input{border-bottom-color:#d8d8d0}.search-input input{color:#f1f1ec}.tag-buttons button{border-color:#3a3a37}
+.account-card,.account-info,.settings-options{color:#252523}.settings-group legend{color:#e6e6e0}.settings-screen .quiet{color:#a5a59e}.text-button.back,.back{color:#b5b5ad}
