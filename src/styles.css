@@ -205,3 +205,7 @@ img.story-media{background:transparent}
 .comment-form{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:22px;padding:4px 4px 4px 14px}.comment-form input{flex:1;min-width:0;border:0;outline:0;background:none;height:36px}
 @media(max-width:640px){.feed-actions{gap:6px}.feed-overlay .social-btn{height:40px;min-width:40px;padding:0 10px}}
 .account-tabs+.account-buttons{margin-top:14px}.forgot-screen .account-email{margin-top:18px}
+.viewer-title{margin:16px 0 6px;font-size:19px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.modal .viewer-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
+.viewer-tags{display:flex;flex-wrap:wrap;gap:4px 8px;min-width:0;font-size:14px;color:var(--muted)}
+.viewer-actions{flex-shrink:0}.viewer-actions .save-btn{padding:0 10px}.viewer-actions .save-btn.on{background:#292927;color:#fff;border-color:#292927}
