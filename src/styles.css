@@ -189,3 +189,5 @@ img.story-media{background:transparent}
 .forgot-intro{margin:14px 0 18px}
 .forgot-screen .account-email{margin-top:4px}
 .forgot-back{display:block;margin:18px auto 0}
+.auth-prompt-intro{margin:-6px 0 4px}.modal .account-group{margin-top:8px}
+.modal .account-group>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.modal .account-tabs{margin-top:0}

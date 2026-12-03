@@ -2,6 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 
 const openSettings = async (page: Page) => {
   await page.getByRole('navigation', { name: '하단 메뉴' }).getByRole('button', { name: '책장', exact: true }).click();
+  // 로그인하지 않았으면 로그인 창이 먼저 떠요. 닫으면 프로필이 그대로 보여요.
+  const prompt = page.getByRole('dialog', { name: '로그인 또는 회원가입' });
+  if (await prompt.isVisible({ timeout: 500 }).catch(() => false)) await prompt.getByRole('button', { name: '닫기' }).click();
   await page.getByRole('button', { name: '설정 열기' }).click();
   await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
 };
@@ -150,5 +153,40 @@ test('sign up with email and password, confirm by email, log in, and reset a for
   await dialog.getByRole('button', { name: '비밀번호 바꾸기' }).click();
   await expect(page.getByRole('status')).toHaveText('비밀번호를 바꿨어요.');
   await expect(dialog).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('tapping the profile while logged out opens a log-in / sign-up window; closing it keeps the profile, logging in closes it', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(mockAuth);
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: '하단 메뉴' });
+  await nav.getByRole('button', { name: '책장', exact: true }).click();
+  const prompt = page.getByRole('dialog', { name: '로그인 또는 회원가입' });
+  await expect(prompt.getByRole('button', { name: 'Google로 로그인' })).toBeVisible();
+  await prompt.getByRole('button', { name: '닫기' }).click();
+  await expect(prompt).toBeHidden();
+  await expect(page.getByRole('button', { name: '프로필 편집' })).toBeVisible();
+
+  // 비밀번호 찾기를 누르면 창이 닫히고 비밀번호 찾기 화면으로 가요.
+  await nav.getByRole('button', { name: '피드', exact: true }).click();
+  await nav.getByRole('button', { name: '책장', exact: true }).click();
+  await prompt.getByRole('textbox', { name: '이메일' }).fill('me@example.com');
+  await prompt.getByRole('button', { name: '비밀번호를 잊으셨나요?' }).click();
+  await expect(prompt).toBeHidden();
+  await expect(page.getByRole('heading', { name: '비밀번호 찾기' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: '이메일' })).toHaveValue('me@example.com');
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
+
+  await nav.getByRole('button', { name: '책장', exact: true }).click();
+  await prompt.getByRole('tab', { name: '회원가입' }).click();
+  await prompt.getByRole('button', { name: 'Google로 가입하기' }).click();
+  await expect(prompt).toBeHidden();
+  await expect(page.getByRole('status')).toHaveText('가입을 완료했어요. 환영해요!');
+  await nav.getByRole('button', { name: '피드', exact: true }).click();
+  await nav.getByRole('button', { name: '책장', exact: true }).click();
+  await expect(page.getByRole('button', { name: '프로필 편집' })).toBeVisible();
+  await expect(prompt).toBeHidden();
   expect(errors).toEqual([]);
 });
