@@ -66,15 +66,13 @@ test('next to the move icon, icon buttons open saved fillets and hidden fillets,
 test('the profile page does not show the word “책장” as a title',async({page})=>{await page.goto('/');await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();await expect(page.getByRole('heading',{name:'@my.little.days'})).toBeVisible();
  const visible=await page.locator('main').getByText('책장',{exact:true}).evaluateAll(els=>els.filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1;}).length);expect(visible).toBe(0);});
 test('the throit logo is just the word, with no small picture beside it',async({page})=>{await page.goto('/');const logo=page.getByRole('button',{name:'throit 피드 홈'});await expect(logo).toHaveText('throit');await expect(logo.locator('span, svg, img')).toHaveCount(0);});
+test('the line above the bottom menu is 3px',async({page})=>{await page.goto('/');expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.bottom-nav')!).borderTopWidth)).toBe('3px');});
 test('the screen above the bottom menu is black, and like/comment/save show white line icons with no button background',async({page})=>{await page.goto('/');
  expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.app-shell')!).backgroundColor)).toBe('rgb(0, 0, 0)');
  const btns=page.locator('.feed-slide').first().locator('.social-btn, .save-button');await expect(btns.first()).toBeVisible();
  const looks=await btns.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.borderTopWidth];}));
  expect(looks.length).toBeGreaterThanOrEqual(3);for(const [bg,color] of looks){expect(bg).toBe('rgba(0, 0, 0, 0)');expect(color).toBe('rgb(255, 255, 255)');}});
-test('under following in the profile column, a saved icon opens the list of saved pages',async({page})=>{await page.addInitScript(()=>{localStorage.setItem('throit-storage-notice:u-1','device');(window as any).__throitAuth={onChange:(cb:(u:unknown)=>void)=>{setTimeout(()=>cb({uid:'u-1',name:'',email:'me@example.com',photo:'',provider:'google'}),0);return()=>{};},signIn:async()=>null,signOut:async()=>{}};});await page.goto('/');
- await page.getByRole('button',{name:'마음에 닿았다면, 보관'}).first().click();
- await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();await expect(page.getByRole('heading',{name:'@my.little.days'})).toBeVisible();
-
- const rail=page.locator('.sp-stats');const btn=rail.getByRole('button',{name:'보관한 필렛 보기 (1)'});await expect(btn).toBeVisible();await expect(btn).toHaveText('');
- const follow=await rail.getByText('팔로잉').boundingBox(),b=await btn.boundingBox();expect(b!.y).toBeGreaterThan(follow!.y);
- await btn.click();const d=page.getByRole('dialog',{name:'보관한 필렛'});await expect(d.locator('.sp-page')).toHaveCount(1);});
+test('the profile column has no saved icon under following, and the icons above the grid have no outline',async({page})=>{await page.goto('/');await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();
+ await expect(page.locator('.sp-stats').getByRole('button',{name:/보관한 필렛 보기/})).toHaveCount(0);
+ await page.getByRole('button',{name:'필렛 추가'}).click();await page.getByRole('button',{name:'책장',exact:true}).click();
+ const ws=await page.locator('.sp-grid-tools .icon-btn').evaluateAll(els=>els.map(e=>getComputedStyle(e).borderTopWidth));expect(ws.length).toBeGreaterThan(0);for(const w of ws)expect(w).toBe('0px');});

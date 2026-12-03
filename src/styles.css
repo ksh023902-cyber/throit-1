@@ -259,8 +259,9 @@ html,body,.app-shell{background:#000;color:var(--ink)}
 .sticker-pad{background-color:#000;background-image:none;border-color:#5a5a55}.background-crop-frame{background:#111;border-color:#3a3a36}
 .story-text{background:#000;color:var(--ink);border:1px solid #3a3a36}.attachment-text{color:#d6d6cf}.viewer-meta,.viewer-body{color:#a5a59e}
 .sticker-edit-toggle[aria-pressed="true"]{background:#000;color:#fff}.attach-preview{background:#111}
-.sp-saved-btn.icon-btn{width:40px;height:40px;margin-top:2px;color:#fff}
 .account-info{background:none;border:0;color:var(--ink)}
 .pen-row>button:not(.pen-swatch){color:#8f8f88}.pen-row>button.active:not(.pen-swatch){background:#000;color:#fff;box-shadow:inset 0 0 0 1px #fff}.pen-swatch.active{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}.pen-sizes>button i{box-shadow:0 0 0 1px #8a8a84}
 .eraser-tray{width:auto}.eraser-tray .pen-sizes{gap:10px;justify-content:center}.eraser-tray .pen-sizes>button i{border:1.5px solid currentColor;background:transparent}.eraser-tray .pen-sizes>button{min-width:52px;min-height:52px}.paper.erasing{cursor:cell}.eraser-cursor{position:absolute;z-index:4;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0006;background:#ffffff40;pointer-events:none}
 @media(max-width:820px){.pen-tray.eraser-tray{width:auto}}
+.bottom-nav{border-top-width:3px}
+.sp-move-btn.icon-btn,.sp-move-btn.icon-btn:hover{border:0;background:transparent}.sp-move-btn.icon-btn:hover{background:#ffffff14}
