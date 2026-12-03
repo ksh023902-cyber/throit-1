@@ -220,14 +220,45 @@ img.story-media{background:transparent}
 .viewer-actions{flex-shrink:0}.viewer-actions .save-btn{padding:0 10px}.viewer-actions .save-btn.on{background:#292927;color:#fff;border-color:#292927}
 @media(max-width:640px){.modal-shade.full{padding:0;align-items:stretch}.modal.full{max-width:none;max-height:none;min-height:100dvh;border-radius:0;padding:8px 8px calc(20px + env(safe-area-inset-bottom));box-shadow:none}.modal.full .modal-heading{margin-bottom:6px}.modal.full .viewer-title,.modal.full .viewer-meta{padding:0 6px}}
 @media(max-width:640px){.modal.full{padding:0 0 calc(20px + env(safe-area-inset-bottom))}.modal.full .modal-heading{margin:0;padding:6px 8px}.modal.full .paper{width:100%;max-width:none;max-height:none;height:auto;box-shadow:none;border:0;border-radius:0}.modal.full .viewer-title,.modal.full .viewer-meta{padding:0 14px}}
-/* 검은 배경: 아래 메뉴 위쪽은 검게, 글자와 아이콘은 밝게. 팝업 창 안은 원래 밝은 색 그대로예요. */
-html,body{background:#000}.app-shell{background:#000;color:#f1f1ec}.site-header{border-bottom-color:#2a2a28}.wordmark,.site-header .icon-btn{color:#f5f5f0}
-.icon-btn:hover{background:#ffffff14}.modal .icon-btn:hover{background:#eeeeeb}
-.modal,.modal-shade{color:#252523}.toast{background:#f4f4eff5;color:#1d1d1b}
+/* 전체 검은 배경 + 흰 선: 화면·메뉴·팝업·카드·버튼을 모두 검게, 글자·아이콘·테두리는 희게. 필렛 종이 속 내용은 원래 색 그대로예요. */
+:root{--line:#34342f;--ink:#f3f3ee;--muted:#a3a39b;color-scheme:dark}
+html,body,.app-shell{background:#000;color:var(--ink)}
+.site-header{border-bottom-color:var(--line)}.wordmark{color:#f5f5f0}
+.quiet,.modal .quiet,.settings-screen .quiet{color:#a5a59e}.back,.text-button.back{color:#b5b5ad}.dim{color:#77776f}
+.icon-btn:hover,.secondary:hover{background:#ffffff14}
+/* 아래 메뉴 */
+.bottom-nav{background:#000!important;border-color:var(--line);box-shadow:none}.bottom-nav button{color:#7d7d76}.bottom-nav button.active{color:#fff}.bottom-nav button.active:after{background:#fff}.book-nav-icon>svg:last-child{background:#000}
+/* 버튼: 검은 바탕에 흰 선 */
+.primary,.app-shell .primary,.modal .primary{background:#000;color:#fff;border:1px solid #f3f3ee}.primary:hover,.app-shell .primary:hover{background:#1c1c1a}
+.secondary,.pill,.tag-buttons button,.font-option{background:#000;border:1px solid #5a5a55;color:var(--ink)}.pill.filled{background:#000;border-color:#fff;color:#fff}
 .app-shell .social-btn,.app-shell .save-button,.app-shell .save-button.saved,.app-shell .save-button:hover{background:none;border:0;box-shadow:none;color:#fff}
-.sp-btn{background:#232321;color:#f1f1ec}.sp-btn:hover{background:#2e2e2b}.sp-bio{color:#cfcfc8}.sp-stats span{color:#a8a8a0}.sp-stats{border-top-color:#333}.sp-grid,.sp-grid-bar+.sp-grid{border-top-color:#2a2a28}.sp-grid-label{color:#d6d6cf}
-.sp-move-btn.icon-btn{background:transparent;border-color:#4a4a46;color:#f1f1ec}.sp-move-btn.icon-btn:hover{background:#ffffff14}
-.sp-grid.is-arranging{background:#1a1a18}.sp-grid-bar.arranging{background:#1f1f1d;border:1px solid #333}
-.empty-state,.empty-state h2{color:#bdbdb5}.app-shell .primary{background:#f4f4ef;color:#111}.app-shell .primary:hover{background:#ddddd6}.modal .primary{background:#242423;color:#fff}.modal .primary:hover{background:#42423e}
-.quiet{color:#a5a59e}.modal .quiet{color:#85857f}.search-input{border-bottom-color:#d8d8d0}.search-input input{color:#f1f1ec}.tag-buttons button{border-color:#3a3a37}
-.account-card,.account-info,.settings-options{color:#252523}.settings-group legend{color:#e6e6e0}.settings-screen .quiet{color:#a5a59e}.text-button.back,.back{color:#b5b5ad}
+.follow-btn{background:#000;color:#fff;border:1px solid #fff}.follow-btn.on{background:#000;color:#bdbdb5;border-color:#5a5a55}
+.sso-btn.google{background:#000;color:#fff;border-color:#fff}.sso-btn.apple{background:#000;color:#fff;border-color:#fff}
+.segmented{border-color:var(--line)}.segmented button.active,.segmented.icon-tabs button.active{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #fff}.segmented.icon-tabs button{color:#8f8f88}
+.account-tabs{background:#000;border:1px solid var(--line)}.account-tabs button.active{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #fff}
+/* 팝업·알림 */
+.modal-shade{background:#000000b8}.modal{background:#000;color:var(--ink);border:1px solid #3a3a36;box-shadow:0 20px 70px #000}
+.toast{background:#000;color:#fff;border:1px solid #fff;box-shadow:none}
+.storage-error{background:#000;color:#f3d48a;border-bottom:1px solid #5a4a22}
+/* 입력칸·카드 */
+.field{color:#b5b5ad}.field input,.field textarea,.search-input input{background:#000;border-color:#4a4a46;color:var(--ink)}.field input::placeholder,.field textarea::placeholder,.search-input input::placeholder{color:#77776f}.search-input{border-bottom-color:#d8d8d0}
+.settings-options,.account-card,.account-confirm,.storage-status{background:#000;border:1px solid #3a3a36;color:var(--ink)}.settings-options button{color:var(--ink)}.settings-options button+button{border-top-color:#3a3a36}.settings-group legend{color:#e6e6e0}.storage-status span{color:#a5a59e}
+/* 프로필·책장 */
+.sp-avatar,.profile-avatar,.author-mark,.account-photo.empty,.avatar-upload{background:#000;box-shadow:0 0 0 1px #4a4a46}.sp-avatar>span,.avatar-upload>span:first-child,.profile-avatar>span{color:#d6d6cf}.camera-badge{background:#000;border-color:#fff;color:#fff}
+.sp-btn,.sp-btn:hover{background:#000;color:#fff;border:1px solid #fff}.sp-bio{color:#cfcfc8}.sp-stats span{color:#a8a8a0}.sp-stats{border-top-color:var(--line)}.sp-grid-label{color:#d6d6cf}.sp-tile.sp-page{background:#111}
+.sp-move-btn.icon-btn,.sp-move-btn.icon-btn:hover{background:#000;border-color:#fff;color:#fff}
+.sp-grid.is-arranging{background:#000}.sp-grid-bar.arranging{background:#000;border:1px solid #fff;box-shadow:none}.arrange-cancel.icon-btn{border-color:#5a5a55}.arrange-done.icon-btn,.arrange-done.icon-btn:hover{background:#000;color:#fff;border:1px solid #fff}
+.arrange-tile{outline-color:#6a6a64}.arrange-tile.is-dragging{outline-color:#fff}.arrange-num{background:#000;border:1px solid #fff}.arrange-grip,.arrange-step,.unhide-btn.icon-btn{background:#000;color:#fff;border:1px solid #fff;box-shadow:none}.arrange-steps{background:none}
+.layout-list li{border-bottom-color:var(--line)}.layout-list .icon-btn{color:#e6e6e0}.layout-text span{color:#a3a39b}.shelf-layout{border-top-color:var(--line)}
+.empty-state,.empty-state h2{color:#bdbdb5}
+/* 편집기 */
+.editor-tools,.pen-tray{background:#000;border-color:#4a4a46;box-shadow:none}.editor-tools button{color:#8f8f88}.editor-tools button.active{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #fff}.tool-divider{background:#3a3a36}
+.editor-cancel,.editor-cancel:hover{background:#000;color:#fff;border-color:#fff;box-shadow:none}
+.resize-handle,.rotate-handle,.attach-handle,.remove-handle,.expand-btn,.clip-badge{background:#000;color:#fff;border:1px solid #fff}
+.sticker-picker{border-color:var(--line)}.sticker-picker button{background:#111}.sticker-edit-toggle,.sticker-library-remove{background:#000;color:#fff;border-color:#fff}
+.sticker-pad{background-color:#000;background-image:none;border-color:#5a5a55}.background-crop-frame{background:#111;border-color:#3a3a36}
+.story-text{background:#000;color:var(--ink);border:1px solid #3a3a36}.attachment-text{color:#d6d6cf}.viewer-meta,.viewer-body{color:#a5a59e}
+.sticker-edit-toggle[aria-pressed="true"]{background:#000;color:#fff}.attach-preview{background:#111}
+.sp-saved-btn.icon-btn{width:40px;height:40px;margin-top:2px;color:#fff}
+.account-info{background:none;border:0;color:var(--ink)}
+.pen-row>button:not(.pen-swatch){color:#8f8f88}.pen-row>button.active:not(.pen-swatch){background:#000;color:#fff;box-shadow:inset 0 0 0 1px #fff}.pen-swatch.active{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}.pen-sizes>button i{box-shadow:0 0 0 1px #8a8a84}

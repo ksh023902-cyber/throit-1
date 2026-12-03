@@ -50,7 +50,7 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
    <nav className="sp-rail" aria-label={t('책장 메뉴')}>
     {onSettings&&<button className="icon-btn" aria-label={t('설정 열기')} title={t('설정')} onClick={onSettings}><SettingsIcon size={21}/></button>}
     <button className="icon-btn" aria-label={t('필렛 추가')} title={t('새 필렛 쓰기')} onClick={write}><Plus size={22}/></button>
-    <div className="sp-stats"><div><strong>{pages.length}</strong><span>{t('필렛')}</span></div><FollowStats target={auth.user?.uid||''}/></div>
+    <div className="sp-stats"><div><strong>{pages.length}</strong><span>{t('필렛')}</span></div><FollowStats target={auth.user?.uid||''}/><button type="button" className="icon-btn sp-saved-btn" aria-label={t('보관한 필렛 보기 ({n})',{n:saved.length})} title={t('보관한 필렛')} onClick={()=>setSavedOpen(true)}><Bookmark size={21}/></button></div>
    </nav>
   </div>
   {(data.drafts.length>0||saved.length>0)&&<div className={`sp-grid-bar ${order?'arranging':''}`}>{order?<><span className="arrange-hint" role="img" aria-label={t('위치 옮기기')} title={t('손잡이를 끌어 원하는 자리에 놓거나, 화살표로 한 칸씩 옮겨요.')}><Move size={18}/></span><div className="arrange-actions"><button type="button" className="icon-btn arrange-cancel" aria-label={t('취소')} title={t('취소')} onClick={()=>{setOrder(null);setDrag(null);}}><X size={18}/></button><button type="button" className="icon-btn arrange-done" aria-label={t('완료')} title={t('완료')} onClick={finishArrange}><Check size={18}/></button></div></>

@@ -71,3 +71,10 @@ test('the screen above the bottom menu is black, and like/comment/save show whit
  const btns=page.locator('.feed-slide').first().locator('.social-btn, .save-button');await expect(btns.first()).toBeVisible();
  const looks=await btns.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.borderTopWidth];}));
  expect(looks.length).toBeGreaterThanOrEqual(3);for(const [bg,color] of looks){expect(bg).toBe('rgba(0, 0, 0, 0)');expect(color).toBe('rgb(255, 255, 255)');}});
+test('under following in the profile column, a saved icon opens the list of saved pages',async({page})=>{await page.addInitScript(()=>{localStorage.setItem('throit-storage-notice:u-1','device');(window as any).__throitAuth={onChange:(cb:(u:unknown)=>void)=>{setTimeout(()=>cb({uid:'u-1',name:'',email:'me@example.com',photo:'',provider:'google'}),0);return()=>{};},signIn:async()=>null,signOut:async()=>{}};});await page.goto('/');
+ await page.getByRole('button',{name:'마음에 닿았다면, 보관'}).first().click();
+ await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();await expect(page.getByRole('heading',{name:'@my.little.days'})).toBeVisible();
+
+ const rail=page.locator('.sp-stats');const btn=rail.getByRole('button',{name:'보관한 필렛 보기 (1)'});await expect(btn).toBeVisible();await expect(btn).toHaveText('');
+ const follow=await rail.getByText('팔로잉').boundingBox(),b=await btn.boundingBox();expect(b!.y).toBeGreaterThan(follow!.y);
+ await btn.click();const d=page.getByRole('dialog',{name:'보관한 필렛'});await expect(d.locator('.sp-page')).toHaveCount(1);});
