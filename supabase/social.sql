@@ -213,3 +213,9 @@ create policy "vault delete own" on storage.objects for delete to authenticated
 -- 테스트용: 내 계정을 구독자로 만들기 (아래 이메일을 바꾼 뒤, 이 두 줄만 골라서 실행)
 -- insert into public.subscriptions (user_id, active, plan) select id, true, 'test' from auth.users where email = '내이메일@example.com'
 --   on conflict (user_id) do update set active = true, current_period_end = null, updated_at = now();
+
+-- 10) 좋아요·댓글은 구독자만 새로 남길 수 있어요(지우기는 언제든 내 것만).
+drop policy if exists "likes insert own" on public.likes;
+create policy "likes insert own" on public.likes for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());
+drop policy if exists "comments insert own" on public.comments;
+create policy "comments insert own" on public.comments for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());

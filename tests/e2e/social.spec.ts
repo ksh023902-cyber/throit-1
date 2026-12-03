@@ -6,7 +6,9 @@ const mockSocial = (signedIn: boolean) => {
   const likes = new Set<string>(), comments: any[] = [], follows = new Set<string>();
   w.__calls = [];
   const user = { uid: 'u-me', name: '', email: 'me@example.com', photo: '', provider: 'email' };
-  localStorage.setItem('throit-storage-notice:u-me', 'device');
+  localStorage.setItem('throit-storage-notice:u-me', w.__free ? 'device' : 'cloud');
+  // 좋아요·댓글은 구독자만: 기본은 구독자, __free면 무료 계정이에요.
+  w.__throitSync = { isSubscriber: async () => !w.__free, pull: async () => ({ records: [], state: null }), push: async () => {}, uploadMedia: async () => {}, downloadMedia: async () => null };
   if (signedIn) w.__throitAuth = { onChange: (cb: any) => { setTimeout(() => cb(user), 0); return () => {}; }, signIn: async () => null, signUpEmail: async () => ({ needsConfirm: true, result: null }), signInEmail: async () => null, resetPassword: async () => {}, updatePassword: async () => {}, signOut: async () => {}, deleteAccount: async () => {} };
   w.__throitSocial = {
     feed: async () => ({ pages: [], authors: [] }),
@@ -104,4 +106,19 @@ test('a fillet opened from the feed shows the page, then its title, then hashtag
   expect(Math.abs(tags!.y + tags!.height / 2 - (like!.y + like!.height / 2))).toBeLessThan(16);
   await save.click();
   await expect(v.getByRole('button', { name: '보관됨' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('signed in without a subscription: liking or starting a comment opens the subscribe window', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__free = true; });
+  await page.addInitScript(mockSocial, true);
+  await page.goto('/');
+  const sub = page.getByRole('dialog', { name: 'throit 구독' });
+  await slide(page).getByRole('button', { name: '좋아요 (0)' }).click();
+  await expect(sub).toBeVisible(); await expect(sub).toContainText('좋아요·댓글');
+  await sub.getByRole('button', { name: '다음에 하기' }).click(); await expect(sub).toBeHidden();
+  await expect(slide(page).getByRole('button', { name: '좋아요 (0)' })).toHaveAttribute('aria-pressed', 'false');
+  await slide(page).getByRole('button', { name: '댓글 보기 (0)' }).click();
+  await page.getByRole('textbox', { name: '댓글 쓰기' }).click();
+  await expect(sub).toBeVisible();
+  await sub.getByRole('button', { name: '구독하기' }).click(); await expect(sub).toBeHidden();
 });

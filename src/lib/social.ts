@@ -7,6 +7,7 @@ import { pageAssetIds, withAssets } from './domain';
 import { isMediaUrl, readMedia } from './storage';
 import { useStore } from './store';
 import { t } from './i18n';
+import { requireSubscriber } from './subscription';
 
 export type SocialAuthor = { id: string; handle: string; bio?: string; photo?: string };
 export type SocialComment = { id: string; postId: string; userId: string; body: string; createdAt: string; author?: SocialAuthor };
@@ -55,7 +56,7 @@ const patchStat = (id: string, p: Partial<PostStat>) => set(s => ({ stats: { ...
 
 /** 좋아요를 누르거나 취소해요. 로그인하지 않았으면 로그인 창이 떠요. 실패하면 오류 문구를 돌려줘요. */
 export async function toggleLike(postId: string): Promise<string> {
-  const uid = requireLogin(); if (!uid) return '';
+  const uid = requireSubscriber(); if (!uid) return '';
   const before = statOf(postId), on = !before.liked;
   patchStat(postId, { liked: on, likes: Math.max(0, before.likes + (on ? 1 : -1)) });
   try { const a = await loadSocial(); if (!a) throw new Error('off'); await a.setLike(postId, uid, on); return ''; }
@@ -70,7 +71,7 @@ export async function toggleFollow(target: string): Promise<string> {
 }
 export async function fetchComments(postId: string) { const a = await loadSocial(); if (!a) return []; const list = await a.comments(postId); addAuthors(list.flatMap(c => c.author ? [c.author] : [])); patchStat(postId, { comments: list.length }); return list; }
 export async function postComment(postId: string, body: string): Promise<SocialComment | null> {
-  const uid = requireLogin(); if (!uid) return null;
+  const uid = requireSubscriber(); if (!uid) return null;
   const a = await loadSocial(); if (!a) throw new Error('off');
   const c = await a.addComment(postId, uid, body.trim());
   patchStat(postId, { comments: statOf(postId).comments + 1 });
