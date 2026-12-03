@@ -10,12 +10,12 @@ const GoogleMark = () => <svg viewBox="0 0 48 48" width="18" height="18" aria-hi
 const AppleMark = () => <svg viewBox="0 0 384 512" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>;
 
 /** 계정: 구글·애플 계정이나 이메일·비밀번호로 로그인하거나 새로 가입하고, 로그인한 뒤에는 로그아웃·탈퇴를 할 수 있어요. */
-function AccountSection() {
+function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (email: string) => void; initialEmail?: string }) {
   const auth = useAuth();
   const { notify } = useStore();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [busy, setBusy] = useState<AuthProviderId | 'email' | 'reset' | 'out' | 'delete' | null>(null);
-  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [info, setInfo] = useState('');
+  const [busy, setBusy] = useState<AuthProviderId | 'email' | 'out' | 'delete' | null>(null);
+  const [email, setEmail] = useState(initialEmail), [password, setPassword] = useState(''), [info, setInfo] = useState('');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const off = auth.status === 'off';
@@ -38,15 +38,6 @@ function AccountSection() {
       else { const r = await signUpEmail(address, password); if (r.needsConfirm) setInfo(t('확인 메일을 {email}로 보냈어요. 메일의 링크를 누르면 가입이 끝나요.', { email: address })); }
       setPassword('');
     } catch (err) { setError(authErrorMessage(err, 'email')); }
-    finally { setBusy(null); }
-  };
-  const forgot = async () => {
-    setError(''); setInfo('');
-    const address = email.trim();
-    if (!address) { setError(t('먼저 이메일 주소를 적어주세요.')); return; }
-    setBusy('reset');
-    try { await resetPassword(address); setInfo(t('비밀번호를 다시 정하는 메일을 {email}로 보냈어요.', { email: address })); }
-    catch (err) { setError(authErrorMessage(err, 'email')); }
     finally { setBusy(null); }
   };
   const out = async () => { setBusy('out'); try { await signOutAccount(); notify(t('로그아웃했어요.')); } catch { setError(t('로그아웃하지 못했어요. 다시 시도해주세요.')); } finally { setBusy(null); } };
@@ -88,7 +79,7 @@ function AccountSection() {
         <label className="field"><span>{t('이메일')}</span><input type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} disabled={off} placeholder="you@example.com" /></label>
         <label className="field"><span>{t('비밀번호')}</span><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} disabled={off} placeholder={mode === 'signup' ? t('8자 이상') : ''} /></label>
         <button type="submit" className="primary full" disabled={off || auth.status === 'loading' || !!busy}>{busy === 'email' ? (mode === 'login' ? t('로그인 중…') : t('가입하는 중…')) : mode === 'login' ? t('이메일로 로그인') : t('이메일로 가입하기')}</button>
-        {mode === 'login' && <button type="button" className="text-button account-forgot" onClick={forgot} disabled={off || !!busy}>{busy === 'reset' ? t('보내는 중…') : t('비밀번호를 잊으셨나요?')}</button>}
+        {mode === 'login' && <button type="button" className="text-button account-forgot" onClick={() => onForgot(email.trim())} disabled={off || !!busy}>{t('비밀번호를 잊으셨나요?')}</button>}
       </form>
     </div>
     {info && <p className="account-info-msg" aria-live="polite">{info}</p>}
@@ -97,12 +88,40 @@ function AccountSection() {
   </fieldset>;
 }
 
+/** 비밀번호 찾기: 가입한 이메일을 적으면 비밀번호를 다시 정하는 메일을 보내요. 메일의 링크로 들어오면 새 비밀번호 창이 떠요. */
+function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
+  const [email, setEmail] = useState(initialEmail), [busy, setBusy] = useState(false), [error, setError] = useState(''), [sent, setSent] = useState('');
+  const send = async (e: FormEvent) => {
+    e.preventDefault(); setError(''); setSent('');
+    const address = email.trim();
+    if (!address) { setError(t('먼저 이메일 주소를 적어주세요.')); return; }
+    setBusy(true);
+    try { await resetPassword(address); setSent(address); }
+    catch (err) { setError(authErrorMessage(err, 'email')); }
+    finally { setBusy(false); }
+  };
+  return <section className="content-screen settings-screen forgot-screen">
+    <div className="sp-top"><button className="icon-btn" aria-label={t('뒤로')} title={t('뒤로')} onClick={onBack}><ChevronLeft size={22} /></button><h1>{t('비밀번호 찾기')}</h1><span /></div>
+    <p className="quiet forgot-intro">{t('가입할 때 쓴 이메일을 적어주세요. 비밀번호를 다시 정할 수 있는 링크를 메일로 보내드려요.')}</p>
+    <form className="account-email" noValidate onSubmit={send} aria-label={t('비밀번호 찾기')}>
+      <label className="field"><span>{t('이메일')}</span><input type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoFocus /></label>
+      <button type="submit" className="primary full" disabled={busy}>{busy ? t('보내는 중…') : sent ? t('메일 다시 보내기') : t('재설정 메일 보내기')}</button>
+    </form>
+    {sent && <p className="account-info-msg" aria-live="polite">{t('비밀번호를 다시 정하는 메일을 {email}로 보냈어요.', { email: sent })} {t('메일이 안 보이면 스팸함도 확인해주세요.')}</p>}
+    {error && <p className="account-error" role="alert">{error}</p>}
+    <button type="button" className="text-button account-forgot forgot-back" onClick={onBack}>{t('로그인으로 돌아가기')}</button>
+  </section>;
+}
+
 /** 설정: 계정(구글·애플·이메일 로그인·회원가입)과 앱에 보이는 글의 언어를 정해요. 고른 언어는 이 기기에 기억해요. */
 export function Settings({ onBack }: { onBack: () => void }) {
   const lang = getLang();
+  // 비밀번호 찾기 화면으로 갔다가 돌아와도 적어 둔 이메일은 그대로 둬요.
+  const [forgot, setForgot] = useState(false), [email, setEmail] = useState('');
+  if (forgot) return <ForgotPassword initialEmail={email} onBack={() => { setForgot(false); window.scrollTo(0, 0); }} />;
   return <section className="content-screen settings-screen">
     <div className="sp-top"><button className="icon-btn" aria-label={t('뒤로')} title={t('뒤로')} onClick={onBack}><ChevronLeft size={22} /></button><h1>{t('설정')}</h1><span /></div>
-    <AccountSection />
+    <AccountSection initialEmail={email} onForgot={e => { setEmail(e); setForgot(true); window.scrollTo(0, 0); }} />
     <fieldset className="settings-group">
       <legend>{t('언어')}</legend>
       <p className="quiet">{t('앱에 보이는 글의 언어를 골라요. 이 기기에만 저장돼요.')}</p>

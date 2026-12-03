@@ -186,3 +186,6 @@ img.story-media{background:transparent}
 .account-email .primary.full{margin-top:2px;height:48px;border-radius:10px;font-size:15px;font-weight:600}
 .account-forgot{align-self:center;margin-top:8px;font-size:13px;color:var(--muted)}
 .account-info-msg{font-size:13px;color:#1f5f3a;margin:10px 0 0;line-height:1.5}
+.forgot-intro{margin:14px 0 18px}
+.forgot-screen .account-email{margin-top:4px}
+.forgot-back{display:block;margin:18px auto 0}

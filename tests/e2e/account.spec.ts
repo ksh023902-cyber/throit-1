@@ -120,8 +120,20 @@ test('sign up with email and password, confirm by email, log in, and reset a for
 
   await account.getByRole('tab', { name: '로그인' }).click();
   const login = account.getByRole('form', { name: '이메일로 로그인' });
+  await login.getByRole('textbox', { name: '이메일' }).fill('me@example.com');
   await login.getByRole('button', { name: '비밀번호를 잊으셨나요?' }).click();
-  await expect(account.getByText('비밀번호를 다시 정하는 메일을 me@example.com로 보냈어요.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '비밀번호 찾기' })).toBeVisible();
+  const find = page.getByRole('form', { name: '비밀번호 찾기' });
+  await expect(find.getByRole('textbox', { name: '이메일' })).toHaveValue('me@example.com');
+  await find.getByRole('textbox', { name: '이메일' }).fill('');
+  await find.getByRole('button', { name: '재설정 메일 보내기' }).click();
+  await expect(page.getByRole('alert')).toHaveText('먼저 이메일 주소를 적어주세요.');
+  await find.getByRole('textbox', { name: '이메일' }).fill('me@example.com');
+  await find.getByRole('button', { name: '재설정 메일 보내기' }).click();
+  await expect(page.getByText('비밀번호를 다시 정하는 메일을 me@example.com로 보냈어요.', { exact: false })).toBeVisible();
+  await expect(find.getByRole('button', { name: '메일 다시 보내기' })).toBeVisible();
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
   await login.getByLabel('비밀번호').fill('wrong-password');
   await login.getByRole('button', { name: '이메일로 로그인' }).click();
   await expect(account.getByRole('alert')).toHaveText('이메일이나 비밀번호가 맞지 않아요.');
