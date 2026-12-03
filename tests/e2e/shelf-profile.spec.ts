@@ -29,3 +29,24 @@ test('a new page opened from the plus in the right column can be cancelled, and 
 test('settings, the plus and the counts sit in a column on the right of the profile, at the same height as before',async({page})=>{await page.goto('/');await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();
  const rail=await page.getByRole('navigation',{name:'책장 메뉴'}).boundingBox(),avatar=await page.locator('.sp-avatar').boundingBox(),vw=page.viewportSize()!.width;
  expect(rail&&avatar).toBeTruthy();expect(rail!.x).toBeGreaterThan(avatar!.x+avatar!.width);expect(rail!.x+rail!.width).toBeLessThanOrEqual(vw);expect(Math.abs(rail!.y-avatar!.y)).toBeLessThan(30);});
+test('the bookshelf has a visible “move” button: pages show numbers and handles, move by drag or arrows, and the order is kept after a reload',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
+ await page.emulateMedia({reducedMotion:'reduce'}); // 흔들림 애니메이션이 멈춰야 클릭이 안정돼요
+ const nav=page.getByRole('navigation',{name:'하단 메뉴'});const shelf=()=>nav.getByRole('button',{name:'책장',exact:true}).click();await shelf();
+ const tiles=page.locator('.sp-grid .page-tile');const add=async()=>{await page.getByRole('button',{name:/^필렛 추가$|첫 필렛 쓰기/}).first().click();await expect(page.getByTestId('editor-canvas')).toBeVisible();await page.getByRole('button',{name:'책장',exact:true}).click();};
+ await add();await expect(page.getByRole('button',{name:'위치 옮기기'})).toHaveCount(0);await add();await add();await expect(tiles).toHaveCount(3);
+ const ids=async()=>tiles.evaluateAll(els=>els.map(e=>(e as HTMLElement).dataset.arrangeId||''));
+ // 위치 옮기기를 누르면 번호와 손잡이가 보이고, 탭해도 편집기로 가지 않아요
+ await page.getByRole('button',{name:'위치 옮기기'}).click();await expect(page.getByText('손잡이를 끌어 원하는 자리에 놓거나, 화살표로 한 칸씩 옮겨요.')).toBeVisible();
+ await expect(page.locator('.arrange-num')).toHaveText(['1','2','3']);await expect(page.locator('.arrange-grip')).toHaveCount(3);
+ const start=await ids();await tiles.first().locator('.paper').click({position:{x:20,y:60},force:true});await expect(page.getByTestId('editor-canvas')).toHaveCount(0);
+ // 화살표로 한 칸 뒤로
+ await page.getByRole('button',{name:'제목 없는 필렛 뒤로'}).first().click();expect(await ids()).toEqual([start[1],start[0],start[2]]);
+ // 손잡이를 끌어 맨 앞으로
+ await page.evaluate(()=>window.scrollTo(0,(document.querySelector('.sp-grid') as HTMLElement).getBoundingClientRect().top+window.scrollY-160));
+ const grip=await tiles.nth(2).locator('.arrange-grip').boundingBox(),first=await tiles.nth(0).boundingBox();await page.mouse.move(grip!.x+18,grip!.y+18);await page.mouse.down();await page.mouse.move(first!.x+first!.width/2,first!.y+first!.height/2,{steps:8});await expect(tiles.nth(0)).toHaveClass(/is-dragging/);await page.mouse.up();
+ expect(await ids()).toEqual([start[2],start[1],start[0]]);
+ // 취소하면 그대로, 완료하면 저장돼요
+ await page.getByRole('button',{name:'취소'}).click();await page.getByRole('button',{name:'위치 옮기기'}).click();expect(await ids()).toEqual(start);
+ await page.getByRole('button',{name:'제목 없는 필렛 뒤로'}).first().click();await page.getByRole('button',{name:'완료'}).click();await expect(page.getByText('필렛 위치를 저장했어요.')).toBeVisible();
+ await page.waitForTimeout(600);await page.reload();await shelf();await page.getByRole('button',{name:'위치 옮기기'}).click();expect(await ids()).toEqual([start[1],start[0],start[2]]);
+ expect(errors).toEqual([]);});
