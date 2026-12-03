@@ -204,3 +204,4 @@ img.story-media{background:transparent}
 .comment{display:flex;align-items:flex-start;gap:10px}.comment .author-photo{width:34px;height:34px;border-width:1px;flex-shrink:0}.comment>div{flex:1;min-width:0}.comment strong{font-size:13px}.comment p{margin:2px 0 0;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.comment .icon-btn{color:var(--muted)}
 .comment-form{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:22px;padding:4px 4px 4px 14px}.comment-form input{flex:1;min-width:0;border:0;outline:0;background:none;height:36px}
 @media(max-width:640px){.feed-actions{gap:6px}.feed-overlay .social-btn{height:40px;min-width:40px;padding:0 10px}}
+.account-tabs+.account-buttons{margin-top:14px}.forgot-screen .account-email{margin-top:18px}

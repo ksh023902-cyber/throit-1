@@ -65,3 +65,4 @@ test('next to the move icon, icon buttons open saved fillets and hidden fillets,
  await expect(tiles.locator('h3')).toHaveText(['봄 산책','겨울 카페']);expect(errors).toEqual([]);});
 test('the profile page does not show the word “책장” as a title',async({page})=>{await page.goto('/');await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();await expect(page.getByRole('heading',{name:'@my.little.days'})).toBeVisible();
  const visible=await page.locator('main').getByText('책장',{exact:true}).evaluateAll(els=>els.filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1;}).length);expect(visible).toBe(0);});
+test('the throit logo is just the word, with no small picture beside it',async({page})=>{await page.goto('/');const logo=page.getByRole('button',{name:'throit 피드 홈'});await expect(logo).toHaveText('throit');await expect(logo.locator('span, svg, img')).toHaveCount(0);});
