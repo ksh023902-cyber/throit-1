@@ -50,3 +50,16 @@ test('the bookshelf has a visible “move” button: pages show numbers and hand
  await page.getByRole('button',{name:'제목 없는 필렛 뒤로'}).first().click();await page.getByRole('button',{name:'완료'}).click();await expect(page.getByText('필렛 위치를 저장했어요.')).toBeVisible();
  await page.waitForTimeout(600);await page.reload();await shelf();await page.getByRole('button',{name:'위치 옮기기'}).click();expect(await ids()).toEqual([start[1],start[0],start[2]]);
  expect(errors).toEqual([]);});
+test('next to the move icon, icon buttons open saved fillets and hidden fillets, and a hidden fillet can be shown again',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
+ const shelf=()=>page.getByRole('button',{name:'책장',exact:true}).click();await shelf();
+ const add=async(title:string)=>{await page.getByRole('button',{name:/^필렛 추가$|첫 필렛 쓰기/}).first().click();await expect(page.getByTestId('editor-canvas')).toBeVisible();await page.getByRole('toolbar',{name:'편집 도구'}).getByRole('button',{name:'올리기',exact:true}).click();const d=page.getByRole('dialog',{name:'올리기'});await d.getByRole('textbox',{name:'필렛 제목',exact:true}).fill(title);await d.getByRole('button',{name:'닫기'}).click();await shelf();};
+ await add('봄 산책');await add('겨울 카페');
+ const savedBtn=page.getByRole('button',{name:'보관함 열기 (0)'}),hiddenBtn=page.getByRole('button',{name:'숨긴 필렛 보기 (0)'});await expect(savedBtn).toHaveText('');await expect(hiddenBtn).toHaveText('');
+ const bar=page.locator('.sp-grid-tools');await expect(bar.getByRole('button')).toHaveCount(3);
+ await savedBtn.click();await expect(page.getByRole('dialog',{name:'보관한 필렛'})).toBeVisible();await page.getByRole('dialog',{name:'보관한 필렛'}).getByRole('button',{name:'닫기'}).click();
+ await hiddenBtn.click();await expect(page.getByRole('dialog',{name:'숨긴 필렛'}).getByText('숨긴 필렛이 없어요.')).toBeVisible();await page.getByRole('dialog',{name:'숨긴 필렛'}).getByRole('button',{name:'닫기'}).click();
+ await page.getByRole('button',{name:'프로필 편집'}).click();const edit=page.getByRole('dialog',{name:'프로필 편집'});await edit.getByRole('button',{name:'봄 산책 숨기기'}).click();await edit.getByRole('button',{name:'저장하기'}).click();
+ const tiles=page.locator('.content-screen > .sp-grid .page-tile');await expect(tiles.locator('h3')).toHaveText(['겨울 카페']);
+ await page.getByRole('button',{name:'숨긴 필렛 보기 (1)'}).click();const hid=page.getByRole('dialog',{name:'숨긴 필렛'});await expect(hid.getByRole('button',{name:'봄 산책 열기'})).toBeVisible();
+ await hid.getByRole('button',{name:'봄 산책 보이기'}).click();await expect(hid.getByText('숨긴 필렛이 없어요.')).toBeVisible();await hid.getByRole('button',{name:'닫기'}).click();
+ await expect(tiles.locator('h3')).toHaveText(['봄 산책','겨울 카페']);expect(errors).toEqual([]);});
