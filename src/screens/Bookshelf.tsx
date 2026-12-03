@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, Feather, GripVertical, LayoutGrid, Move, PenLine, Plus, UserCog as SettingsIcon, X, Bookmark, EyeOff, Eye } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Feather, GripVertical, LayoutGrid, Move, PenLine, Plus, UserCog as SettingsIcon, X, Bookmark, EyeOff, Eye, Sparkles, BadgeCheck } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useMedia } from '../lib/storage';
 import { visiblePages } from '../lib/domain';
@@ -8,6 +8,7 @@ import { PageCanvas } from '../components/PageCanvas';
 import { PageViewer } from '../components/PageViewer';
 import { Modal } from '../components/Modal';
 import { ProfileEditModal } from '../components/ProfileEditModal';
+import { SubscribeModal } from '../components/SubscribeModal';
 import type { DiaryPage } from '../types';
 import { FollowStats } from '../components/Social';
 import { useAllPublished, useAuthor } from '../lib/social';
@@ -18,7 +19,7 @@ const shift=(ids:string[],id:string,to:number)=>{const next=ids.filter(x=>x!==id
 
 /** 책장: 사진·아이디·프로필 편집·소개를 가운데에, 설정·새 필렛·숫자는 오른쪽 세로 줄에 두고, 아래에 내가 쓴 필렛을 바로 3열로 보여줘요. */
 export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boolean)=>void;onSettings?:()=>void}){
- const {data,addDiary,addPage,arrangePages,unhidePage}=useStore();
+ const {data,addDiary,addPage,arrangePages,unhidePage,storageMode}=useStore();const [subscribing,setSubscribing]=useState(false);
  const [editing,setEditing]=useState(false),[savedOpen,setSavedOpen]=useState(false),[hiddenOpen,setHiddenOpen]=useState(false),[viewer,setViewer]=useState<DiaryPage|null>(null);
  const avatar=useMedia(data.profile.photo);
  const pages=visiblePages(data),hidden=new Set(data.hiddenIds||[]);
@@ -44,7 +45,8 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
    <div className="sp-profile">
     <div className="sp-avatar">{avatar?<img src={avatar} alt={t('내 프로필 사진')}/>:<span>✳</span>}</div>
     <h2 className="sp-handle">@{data.profile.handle}</h2>
-    <div className="sp-actions"><button className="sp-btn" onClick={()=>setEditing(true)}><PenLine size={15}/> {t('프로필 편집')}</button></div>
+    <div className="sp-actions"><button className="sp-btn" onClick={()=>setEditing(true)}><PenLine size={15}/> {t('프로필 편집')}</button>{storageMode==='cloud'?<span className="sp-btn sp-subscribed"><BadgeCheck size={15}/> {t('구독 중')}</span>:<button className="sp-btn" onClick={()=>setSubscribing(true)}><Sparkles size={15}/> {t('구독하기')}</button>}</div>
+    {subscribing&&<SubscribeModal onClose={()=>setSubscribing(false)}/>}
     {data.profile.bio&&<p className="sp-bio">{data.profile.bio}</p>}
    </div>
    <nav className="sp-rail" aria-label={t('책장 메뉴')}>
