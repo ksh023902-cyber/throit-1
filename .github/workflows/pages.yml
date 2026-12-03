@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          BASE_PATH: /throit-1/
+          BASE_PATH: ./
           # 로그인(Supabase) 공개 설정값. 저장소 Settings → Secrets and variables → Actions → Variables 탭에 넣어요.
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}

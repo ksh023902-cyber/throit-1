@@ -43,7 +43,7 @@ export function createSupabaseAuth(): AuthAdapter {
     },
     signIn: async (provider, mode) => {
       sessionStorage.setItem(PENDING, JSON.stringify({ provider, mode }));
-      const redirectTo = new URL(import.meta.env.BASE_URL || '/', location.origin).href;
+      const redirectTo = new URL(import.meta.env.BASE_URL || '/', location.href).href;
       const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
       if (error) { sessionStorage.removeItem(PENDING); throw authError(error.message); }
       return null; // 구글·애플 화면으로 넘어가요. 돌아오면 redirectResult가 결과를 알려줘요.
