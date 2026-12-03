@@ -7,7 +7,7 @@
 const env = import.meta.env ?? {};
 // 환경 변수가 없으면 아래 기본값을 써요. VITE_AUTH_DISABLED=1이면 로그인이 꺼진 상태로 돌아가요(브라우저 테스트용).
 export const supabaseConfig = {
-  url: env.VITE_SUPABASE_URL || '',
+  url: env.VITE_SUPABASE_URL || 'https://qipynsktdxmyzmmnwmrt.supabase.co',
   anonKey: env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_GVRwOcIsizKA0FdYIy7r5Q_pFAWVTaN',
 };
 export const authConfigured = () => env.VITE_AUTH_DISABLED !== '1' && !!(supabaseConfig.url && supabaseConfig.anonKey);
