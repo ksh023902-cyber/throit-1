@@ -55,3 +55,8 @@ test('sync: changes get stamped, deletes leave a record, and the newer side wins
  const posted=stampChanges(a1,publishPage(a1,a1.drafts[0]),'2026-01-01T00:00:03.000Z');assert.ok(pendingPush(posted,{}).records.some(r=>r.key===`p:${p.id}`));
  const c=mergeRemote(initialData(),{records:pendingPush(posted,{}).records,state:null});assert.equal(c.data.published[0].id,p.id);assert.equal(c.data.published[0].authorId,'me');
 });
+import { eraseStrokes, eraserSizes } from '../src/lib/eraser.ts';
+test('eraser cuts only the part it passes over, splitting a stroke in two and leaving far strokes untouched',()=>{let n=0;const id=()=>`e${n++}`;const line={id:'a',points:[[10,50],[90,50]] as [number,number][],color:'#000',size:.5};const far={id:'b',points:[[10,10],[90,10]] as [number,number][],color:'#000',size:.5};
+ const out=eraseStrokes([line,far],[[50,45],[50,55]],2.5,id);assert.equal(out.length,3);assert.equal(out[2],far);const [left,right]=out;assert.ok(left.points.at(-1)![0]<48&&left.points.at(-1)![0]>46);assert.ok(right.points[0][0]>52&&right.points[0][0]<54);
+ assert.deepEqual(eraseStrokes([line],[[10,50],[90,50]],2.5,id),[]);assert.equal(eraseStrokes([line],[[50,80]],2.5,id)[0],line);
+ const wide=eraseStrokes([{...line,widths:[1,1]}],[[50,50]],eraserSizes.at(-1)!.radius,id);assert.equal(wide.length,2);assert.equal(wide[0].widths!.length,wide[0].points.length);assert.ok(wide[1].points[0][0]-wide[0].points.at(-1)![0]>17);});

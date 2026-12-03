@@ -231,3 +231,5 @@ html,body{background:#000}.app-shell{background:#000;color:#f1f1ec}.site-header{
 .empty-state,.empty-state h2{color:#bdbdb5}.app-shell .primary{background:#f4f4ef;color:#111}.app-shell .primary:hover{background:#ddddd6}.modal .primary{background:#242423;color:#fff}.modal .primary:hover{background:#42423e}
 .quiet{color:#a5a59e}.modal .quiet{color:#85857f}.search-input{border-bottom-color:#d8d8d0}.search-input input{color:#f1f1ec}.tag-buttons button{border-color:#3a3a37}
 .account-card,.account-info,.settings-options{color:#252523}.settings-group legend{color:#e6e6e0}.settings-screen .quiet{color:#a5a59e}.text-button.back,.back{color:#b5b5ad}
+.eraser-tray{width:auto}.eraser-tray .pen-sizes{gap:10px;justify-content:center}.eraser-tray .pen-sizes>button i{border:1.5px solid currentColor;background:transparent}.eraser-tray .pen-sizes>button{min-width:52px;min-height:52px}.paper.erasing{cursor:cell}.eraser-cursor{position:absolute;z-index:4;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0006;background:#ffffff40;pointer-events:none}
+@media(max-width:820px){.pen-tray.eraser-tray{width:auto}}
