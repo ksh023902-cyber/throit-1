@@ -9,15 +9,6 @@ async function startPage(page: Page) {
   await page.getByRole('button', { name: '필렛 추가', exact: true }).click();
 }
 
-/** 편집 화면에서 '글쓰기'로 글 조각을 추가합니다. */
-async function writeText(page: Page, text: string) {
-  await page.getByRole('toolbar', { name: '편집 도구' }).getByRole('button', { name: '글쓰기', exact: true }).click();
-  const panel = dialog(page, '글쓰기');
-  await panel.getByRole('textbox', { name: '글 조각 내용' }).fill(text);
-  await panel.getByRole('button', { name: '추가', exact: true }).click();
-  await expect(panel).toHaveCount(0);
-}
-
 /** '올리기' 창을 열어 제목(과 태그)을 적습니다. */
 async function openPublish(page: Page, title: string, tags?: string) {
   await page.getByRole('toolbar', { name: '편집 도구' }).getByRole('button', { name: '올리기', exact: true }).click();
@@ -40,16 +31,21 @@ async function addSticker(page: Page, symbol: string) {
   await expect(dialog(page, '스티커')).toHaveCount(0);
 }
 
-/** 선택된 조각의 '편집' 창 → '이야기 연결' 창을 엽니다. */
+/** 선택된 스티커의 클립 손잡이로 '이야기 연결' 창을 엽니다. */
 async function openAttach(page: Page) {
-  await page.getByRole('toolbar', { name: '편집 도구' }).getByRole('button', { name: '배치', exact: true }).click();
-  await dialog(page, '편집').getByRole('button', { name: '이야기 연결' }).click();
+  await page.getByTestId('editor-canvas').getByRole('button', { name: '스티커 속 이야기 넣기' }).click();
   return dialog(page, '스티커에 이야기 연결');
 }
 
-async function closeElementPanel(page: Page) {
-  await dialog(page, '편집').getByRole('button', { name: '닫기' }).click();
-  await expect(dialog(page, '편집')).toHaveCount(0);
+/** 한 획을 긋습니다. */
+async function drawStroke(page: Page) {
+  await page.getByRole('toolbar', { name: '편집 도구' }).getByRole('button', { name: '펜', exact: true }).click();
+  const canvas = page.getByTestId('editor-canvas');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + 90);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 130, box.y + 130, { steps: 6 });
+  await page.mouse.up();
 }
 
 async function search(page: Page, q: string) {
@@ -66,7 +62,8 @@ test('write → publish → search → save → reload → bookshelf → reopen'
   await expect(page.locator('.feed-slide').first()).toBeVisible();
 
   await startPage(page);
-  await writeText(page, '비가 그친 골목에서 발견한 작은 행복.');
+  await drawStroke(page);
+  await addSticker(page, '✿');
   await publish(page, '나의 테스트 산책', '산책, 작은행복');
 
   await search(page, '나의 테스트');
@@ -82,14 +79,16 @@ test('write → publish → search → save → reload → bookshelf → reopen'
   await expect(page.getByRole('button', { name: /나의 테스트 산책/ })).toBeVisible();
   await page.getByRole('button', { name: '보관한 필렛 보기 (1)' }).click();
   await dialog(page, '보관한 필렛').getByRole('button', { name: /나의 테스트 산책/ }).click();
-  await expect(page.getByRole('dialog').getByText('비가 그친 골목에서 발견한 작은 행복.', { exact: true }).last()).toBeVisible();
+  const reopened = page.getByRole('dialog').last();
+  await expect(reopened.locator('.sticker-symbol', { hasText: '✿' })).toBeVisible();
+  await expect(reopened.locator('polyline')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
 test('drafts are private; later draft edits do not change published snapshots', async ({ page }) => {
   await page.goto('/');
   await startPage(page);
-  await writeText(page, '처음 게시할 내용');
+  await addSticker(page, '✿');
   // 제목만 적고 올리지 않은 채 창을 닫으면 초안으로만 남습니다.
   const panel = await openPublish(page, '비밀초안');
   await panel.getByRole('button', { name: '닫기' }).click();
@@ -102,12 +101,14 @@ test('drafts are private; later draft edits do not change published snapshots', 
   await publish(page, '비밀초안');
 
   await page.getByRole('button', { name: /비밀초안/ }).click();
-  await writeText(page, '게시되지 않은 수정본');
+  // 올린 뒤 초안의 제목만 바꾸고 다시 올리지 않으면, 올린 필렛은 그대로예요.
+  const edit = await openPublish(page, '게시되지않은수정본');
+  await edit.getByRole('button', { name: '닫기' }).click();
   await page.getByRole('button', { name: '책장', exact: true }).click();
 
-  await search(page, '게시되지');
+  await search(page, '게시되지않은수정본');
   await expect(page.getByText('기록 0개')).toBeVisible();
-  await page.getByRole('textbox', { name: '제목, 태그, 본문 검색' }).fill('처음 게시할');
+  await page.getByRole('textbox', { name: '제목, 태그, 본문 검색' }).fill('비밀초안');
   await expect(page.getByText('기록 1개')).toBeVisible();
 });
 
@@ -141,7 +142,12 @@ test('pen, undo, drag, text sticker attachment and reload', async ({ page }) => 
   const attach = await openAttach(page);
   await attach.getByRole('textbox', { name: '연결할 글' }).fill('스티커 안에 숨겨둔 오늘의 이야기');
   await attach.getByRole('button', { name: '연결하기', exact: true }).click();
-  await closeElementPanel(page);
+  await expect(attach).toHaveCount(0);
+
+  // 고른 스티커는 삭제 손잡이로 지울 수 있어요
+  await addSticker(page, '★');
+  await page.getByTestId('editor-canvas').getByRole('button', { name: '스티커 삭제' }).click();
+  await expect(page.getByRole('button', { name: '스티커 선택: ★', exact: true })).toHaveCount(0);
   await publish(page, '스티커연결테스트');
 
   await page.reload();
@@ -175,17 +181,19 @@ test('saved tags personalize the next visit and profile edits persist', async ({
   await expect(page.getByAltText('내 프로필 사진')).toHaveJSProperty('complete', true);
 });
 
-test('background, photo and playable video attachments persist after refresh', async ({ page }) => {
+test('the editor offers only pen and sticker tools', async ({ page }) => {
   await page.goto('/');
   await startPage(page);
+  const tools = page.getByRole('toolbar', { name: '편집 도구' });
+  await expect(tools.getByRole('button', { name: '펜', exact: true })).toBeVisible();
+  await expect(tools.getByRole('button', { name: '스티커', exact: true })).toBeVisible();
+  for (const gone of ['글쓰기', '배경', '배치']) await expect(tools.getByRole('button', { name: gone, exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('배경 이미지 파일', { exact: true })).toHaveCount(0);
+});
 
-  // 배경 이미지: 업로드 → 위치 조절 창 → 완료
-  await page.getByLabel('배경 이미지 파일', { exact: true }).setInputFiles('public/images/avatar-flower.png');
-  const cropper = dialog(page, '배경 조절');
-  await expect(cropper.getByRole('button', { name: '완료', exact: true })).toBeEnabled();
-  await cropper.getByRole('button', { name: '완료', exact: true }).click();
-  await expect(cropper).toHaveCount(0);
-  await expect(page.getByTestId('editor-canvas').getByAltText('필렛 배경')).toBeVisible();
+test('photo and playable video sticker attachments persist after refresh', async ({ page }) => {
+  await page.goto('/');
+  await startPage(page);
 
   // ✿ 스티커에 사진 연결
   await addSticker(page, '✿');
@@ -193,7 +201,6 @@ test('background, photo and playable video attachments persist after refresh', a
   await attach.getByRole('button', { name: '사진', exact: true }).click();
   await page.getByLabel('연결할 파일', { exact: true }).setInputFiles('public/images/avatar-flower.png');
   await expect(attach).toHaveCount(0);
-  await closeElementPanel(page);
 
   // ★ 스티커에 영상 연결
   await addSticker(page, '★');
@@ -218,14 +225,12 @@ test('background, photo and playable video attachments persist after refresh', a
   });
   await page.getByLabel('연결할 파일', { exact: true }).setInputFiles({ name: 'memory.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes) });
   await expect(attach).toHaveCount(0);
-  await closeElementPanel(page);
   await publish(page, '사진영상기록');
 
   await page.reload();
   await search(page, '사진영상기록');
   await page.getByRole('button', { name: /사진영상기록/ }).click();
   const viewer = dialog(page, '사진영상기록');
-  await expect(viewer.getByAltText('필렛 배경')).toBeVisible();
   // 두 스티커가 일부 겹쳐 있으므로 ★에 가려지지 않는 ✿의 왼쪽 위를 누릅니다.
   await viewer.getByRole('button', { name: '스티커 열기: ✿', exact: true }).click({ position: { x: 10, y: 10 } });
   await expect(page.getByAltText('스티커에 연결된 사진')).toBeVisible();

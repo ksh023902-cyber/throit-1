@@ -19,7 +19,7 @@ test('a new page opened from the plus in the left column can be cancelled, and n
  await page.getByRole('button',{name:'필렛 추가',exact:true}).click();await expect(page.getByTestId('editor-canvas')).toBeVisible();
  await page.getByRole('button',{name:'새 필렛 작성 취소'}).click();await expect(page.getByRole('heading',{name:'책장'})).toBeVisible();await expect(tiles).toHaveCount(0);
  // 무언가 쓴 필렛은 한 번 더 물어봐요
- await page.getByRole('button',{name:'필렛 추가',exact:true}).click();await page.getByRole('button',{name:'글쓰기',exact:true}).click();await page.getByRole('dialog',{name:'글쓰기'}).getByLabel('글 조각 내용').fill('지울 글');await page.getByRole('button',{name:'추가',exact:true}).click();
+ await page.getByRole('button',{name:'필렛 추가',exact:true}).click();await page.getByRole('button',{name:'스티커',exact:true}).click();await page.getByRole('dialog',{name:'스티커'}).getByRole('button',{name:'✿ 스티커 추가',exact:true}).click();
  await page.getByRole('button',{name:'새 필렛 작성 취소'}).click();const ask=page.getByRole('dialog',{name:'작성 취소'});await ask.getByRole('button',{name:'계속 쓰기'}).click();await expect(page.getByTestId('editor-canvas')).toBeVisible();
  await page.getByRole('button',{name:'새 필렛 작성 취소'}).click();await ask.getByRole('button',{name:'지우고 나가기'}).click();await expect(tiles).toHaveCount(0);
  await page.waitForTimeout(600);await page.reload();await nav.getByRole('button',{name:'책장',exact:true}).click();await expect(tiles).toHaveCount(0);
