@@ -22,8 +22,7 @@ function AccountSection() {
   const start = async (p: AuthProviderId) => {
     setError(''); setBusy(p);
     try {
-      const r = await signIn(p);
-      if (r) notify(r.isNew ? t('가입을 완료했어요. 환영해요!') : mode === 'signup' ? t('이미 가입된 계정이라 로그인했어요.') : t('로그인했어요.'));
+      await signIn(p, mode); // 결과 알림은 App이 띄워요(다른 페이지로 갔다가 돌아와도 똑같이).
     } catch (e) { setError(authErrorMessage(e, p)); }
     finally { setBusy(null); }
   };

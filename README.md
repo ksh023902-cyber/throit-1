@@ -40,7 +40,7 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 - `src/lib/domain.ts`: 검색·추천·게시 스냅샷 로직
 - `src/lib/seed.ts`: 피드 예시 필렛 7개. 손으로 꾸민 다이어리처럼 손글씨, 사진 인화, 손그림 스티커, 테이프를 겹치되 페이지마다 구도·소재·색을 달리했습니다(검은 종이 영화 기록, 쿠폰 카드 카페, 걱정 유리병, 포토스트립 제주 여행, 보라 잉크 필사, 레코드 플레이리스트, 24시간 원형 시간표). 그림과 사진은 `public/images/seeds/`에 있고, 앱을 열 때 예시만 최신 것으로 바꾸고 내 필렛과 보관은 그대로 둡니다.
 - `src/screens/Settings.tsx`: 설정 화면(책장의 톱니바퀴). 계정(구글·애플 로그인·회원가입, 로그아웃, 탈퇴)과 한국어·English 언어 전환
-- `src/lib/auth.ts`, `src/lib/firebaseAuth.ts`, `src/lib/authConfig.ts`: 구글·애플 로그인. Firebase Authentication을 쓰고, 설정값이 없으면 로그인 버튼이 ‘아직 연결되지 않음’ 상태로 보이고 Firebase 코드는 불러오지 않습니다
+- `src/lib/auth.ts`, `src/lib/supabaseAuth.ts`, `src/lib/authConfig.ts`: 구글·애플 로그인. Supabase Auth를 쓰고, 설정값이 없으면 로그인 버튼이 ‘아직 연결되지 않음’ 상태로 보이고 Supabase 코드는 불러오지 않습니다
 - `src/lib/i18n.ts`: 화면 글 번역. 한국어 문장을 열쇠로 영어 사전에서 찾고, 고른 언어는 `localStorage`의 `throit-language`에 저장합니다. 새 한국어 문구를 넣으면 `t('...')`로 감싸고 영어 번역을 추가하세요(`npm test`가 빠진 번역을 잡습니다). 샘플 필렛 내용과 사용자가 쓴 글은 번역하지 않습니다.
 - `src/lib/storage.ts`: IndexedDB 상태와 미디어 Blob 저장
 - `src/lib/store.tsx`: 저장 큐, 오류 표시, 저장 재시도
@@ -69,16 +69,24 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 
 ## 로그인(구글·애플) 연결
 
-로그인은 Firebase Authentication(무료 요금제로 충분)을 씁니다. GitHub Pages에는 서버가 없어서 로그인 처리를 Firebase가 맡습니다.
+로그인은 Supabase Auth(무료 요금제로 충분)를 씁니다. GitHub Pages에는 서버가 없어서 로그인 처리를 Supabase가 맡습니다. 버튼을 누르면 구글·애플 화면으로 넘어갔다가 사이트로 돌아옵니다.
 
-1. [Firebase 콘솔](https://console.firebase.google.com/)에서 프로젝트를 만들고, 웹 앱을 추가해 `firebaseConfig`를 받습니다.
-2. Authentication → 로그인 방법에서 **Google**을 사용 설정합니다.
-3. Authentication → 설정 → 승인된 도메인에 `ksh023902-cyber.github.io`를 추가합니다.
-4. GitHub 저장소 Settings → Secrets and variables → Actions → **Variables** 탭에 아래 네 값을 넣고, Actions에서 ‘Deploy to GitHub Pages’를 다시 실행합니다(이 값들은 공개용이라 비밀이 아닙니다).
-   - `FIREBASE_API_KEY` = apiKey
-   - `FIREBASE_AUTH_DOMAIN` = authDomain (예: `내프로젝트.firebaseapp.com`)
-   - `FIREBASE_PROJECT_ID` = projectId
-   - `FIREBASE_APP_ID` = appId
-5. **Apple** 로그인은 Apple Developer Program(유료, 연 99달러) 가입이 필요합니다. Apple Developer에서 Services ID와 Sign in with Apple 키(.p8)를 만들고, 반환 URL에 `https://<authDomain>/__/auth/handler`를 넣은 뒤, Firebase의 Apple 로그인 방법에 Services ID·Team ID·Key ID·키 내용을 넣습니다.
+1. [Supabase](https://supabase.com/dashboard)에서 새 프로젝트를 만듭니다.
+2. Authentication → URL Configuration에서 Site URL을 `https://ksh023902-cyber.github.io/throit-1/`로, Redirect URLs에 `https://ksh023902-cyber.github.io/throit-1/**`를 추가합니다(로컬 개발은 `http://127.0.0.1:5173/**`도).
+3. Google: [Google Cloud 콘솔](https://console.cloud.google.com/apis/credentials)에서 OAuth 동의 화면을 만들고, ‘OAuth 클라이언트 ID’(웹 애플리케이션)를 만듭니다. 승인된 JavaScript 원본은 `https://ksh023902-cyber.github.io`, 승인된 리디렉션 URI는 `https://<프로젝트ID>.supabase.co/auth/v1/callback`입니다. 받은 클라이언트 ID와 보안 비밀을 Supabase Authentication → Sign In / Providers → Google에 넣고 켭니다(보안 비밀은 Supabase에만 넣고 저장소에는 넣지 않습니다).
+4. GitHub 저장소 Settings → Secrets and variables → Actions → **Variables** 탭에 아래 두 값을 넣고, Actions에서 ‘Deploy to GitHub Pages’를 다시 실행합니다(공개용 값입니다. `service_role`/secret 키는 절대 넣지 마세요).
+   - `SUPABASE_URL` = Project URL (예: `https://abcd1234.supabase.co`)
+   - `SUPABASE_ANON_KEY` = anon public 키 또는 publishable 키
+5. 회원 탈퇴를 쓰려면 Supabase SQL Editor에서 아래를 한 번 실행합니다.
 
-로컬 개발에서는 `.env.local`에 `VITE_FIREBASE_API_KEY=...`처럼 넣으면 됩니다. 테스트는 `window.__throitAuth`로 가짜 로그인 서비스를 넣어 확인합니다(`tests/e2e/account.spec.ts`).
+   ```sql
+   create or replace function public.delete_user() returns void
+   language sql security definer set search_path = '' as $$
+     delete from auth.users where id = auth.uid();
+   $$;
+   revoke execute on function public.delete_user() from public, anon;
+   grant execute on function public.delete_user() to authenticated;
+   ```
+6. **Apple** 로그인은 Apple Developer Program(유료, 연 99달러) 가입이 필요합니다. Services ID와 Sign in with Apple 키(.p8)를 만들고, 반환 URL에 `https://<프로젝트ID>.supabase.co/auth/v1/callback`을 넣은 뒤 Supabase의 Apple 제공자에 Services ID와 비밀 키를 넣습니다.
+
+로컬 개발에서는 `.env.local`에 `VITE_SUPABASE_URL=...`, `VITE_SUPABASE_ANON_KEY=...`를 넣으면 됩니다. 테스트는 `window.__throitAuth`로 가짜 로그인 서비스를 넣어 확인합니다(`tests/e2e/account.spec.ts`).

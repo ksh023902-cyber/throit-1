@@ -27,11 +27,9 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /throit-1/
-          # 로그인(Firebase) 공개 설정값. 저장소 Settings → Secrets and variables → Actions → Variables 탭에 넣어요.
-          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          # 로그인(Supabase) 공개 설정값. 저장소 Settings → Secrets and variables → Actions → Variables 탭에 넣어요.
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
