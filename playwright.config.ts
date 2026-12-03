@@ -23,6 +23,8 @@ export default defineConfig({
   reporter: isCI ? [['list'], ['html', { open: 'never' }], ['github']] : [['list'], ['html', { open: 'never' }]],
   webServer: {
     command: 'npm run dev -- --port 5173',
+    // 실제 로그인 서비스 대신 '아직 연결되지 않음' 상태와 가짜 로그인으로 테스트해요.
+    env: { VITE_AUTH_DISABLED: '1' },
     url: 'http://127.0.0.1:5173',
     reuseExistingServer: !isCI,
     timeout: 120000,
