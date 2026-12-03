@@ -33,10 +33,10 @@ test('the bookshelf has a visible “move” button: pages show numbers and hand
  await page.emulateMedia({reducedMotion:'reduce'}); // 흔들림 애니메이션이 멈춰야 클릭이 안정돼요
  const nav=page.getByRole('navigation',{name:'하단 메뉴'});const shelf=()=>nav.getByRole('button',{name:'책장',exact:true}).click();await shelf();
  const tiles=page.locator('.sp-grid .page-tile');const add=async()=>{await page.getByRole('button',{name:/^필렛 추가$|첫 필렛 쓰기/}).first().click();await expect(page.getByTestId('editor-canvas')).toBeVisible();await page.getByRole('button',{name:'책장',exact:true}).click();};
- await add();await expect(page.getByRole('button',{name:'위치 옮기기'})).toHaveCount(0);await add();await add();await expect(tiles).toHaveCount(3);
+ await add();await expect(page.getByRole('button',{name:'위치 옮기기'})).toHaveCount(0);await add();await add();await expect(tiles).toHaveCount(3);await expect(page.getByRole('button',{name:'위치 옮기기'})).toHaveText('');
  const ids=async()=>tiles.evaluateAll(els=>els.map(e=>(e as HTMLElement).dataset.arrangeId||''));
  // 위치 옮기기를 누르면 번호와 손잡이가 보이고, 탭해도 편집기로 가지 않아요
- await page.getByRole('button',{name:'위치 옮기기'}).click();await expect(page.getByText('손잡이를 끌어 원하는 자리에 놓거나, 화살표로 한 칸씩 옮겨요.')).toBeVisible();
+ await page.getByRole('button',{name:'위치 옮기기'}).click();await expect(page.getByRole('img',{name:'위치 옮기기'})).toBeVisible();await expect(page.locator('.sp-grid-bar')).not.toContainText(/\S/);
  await expect(page.locator('.arrange-num')).toHaveText(['1','2','3']);await expect(page.locator('.arrange-grip')).toHaveCount(3);
  const start=await ids();await tiles.first().locator('.paper').click({position:{x:20,y:60},force:true});await expect(page.getByTestId('editor-canvas')).toHaveCount(0);
  // 화살표로 한 칸 뒤로

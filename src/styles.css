@@ -123,11 +123,11 @@ img.story-media{background:transparent}
 .layout-empty{padding:20px 0}
 /* 위치 옮기기: 그리드 위 막대에서 시작하고, 필렛마다 번호·손잡이·화살표가 보여요. */
 .sp-grid-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 0;padding:0 2px 10px;text-align:left}.sp-grid-bar+.sp-grid{margin-top:0}
-.sp-grid-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#3f3f3a}
-.sp-move-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #d6d6cf;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:600;color:#2d2d2a;background:#fff}.sp-move-btn:hover{background:#f1f1ec}
-.sp-grid-bar.arranging{position:sticky;top:0;z-index:20;flex-wrap:wrap;background:#2a2a27;color:#fff;border-radius:12px;padding:12px 12px 12px 14px;margin-bottom:10px;box-shadow:0 6px 20px #0002}
-.arrange-hint{display:flex;align-items:flex-start;gap:9px;flex:1 1 220px;min-width:0;font-size:12px;line-height:1.55;color:#d9d9d2}.arrange-hint svg{margin-top:2px;color:#fff}.arrange-hint strong{display:block;font-size:14px;color:#fff;margin-bottom:1px}
-.arrange-actions{display:flex;gap:6px;margin-left:auto}.sp-btn.ghost{background:transparent;color:#e6e6df;border:1px solid #ffffff40;padding:8px 14px}.sp-btn.ghost:hover{background:#ffffff14}.sp-btn.dark{background:#fff;color:#22221f;padding:8px 14px}.sp-btn.dark:hover{background:#ecece6}
+.sp-grid-label{display:inline-flex;align-items:center;color:#3f3f3a;padding-left:4px}
+.sp-move-btn.icon-btn{border:1px solid #d6d6cf;background:#fff;color:#2d2d2a}.sp-move-btn.icon-btn:hover{background:#f1f1ec}
+.sp-grid-bar.arranging{position:sticky;top:0;z-index:20;background:#2a2a27;color:#fff;border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:10px;box-shadow:0 6px 20px #0002}
+.arrange-hint{display:inline-flex;align-items:center;color:#fff}
+.arrange-actions{display:flex;gap:6px;margin-left:auto}.arrange-cancel.icon-btn{color:#e6e6df;border:1px solid #ffffff40}.arrange-cancel.icon-btn:hover{background:#ffffff14}.arrange-done.icon-btn{background:#fff;color:#22221f}.arrange-done.icon-btn:hover{background:#ecece6}
 .sp-grid{position:relative}.sp-grid.is-arranging{gap:8px;padding:8px;background:#efeee8;border-top:0;border-radius:4px}
 @media(max-width:640px){.sp-grid.is-arranging{gap:6px;padding:6px}}
 .arrange-tile{cursor:grab;user-select:none;-webkit-user-select:none;outline:1.5px dashed #8e8c80;outline-offset:-1.5px;border-radius:6px;animation:arrange-wiggle .5s ease-in-out infinite alternate;transition:transform .18s ease}.arrange-tile .paper{pointer-events:none}
@@ -137,9 +137,9 @@ img.story-media{background:transparent}
 @media(prefers-reduced-motion:reduce){.arrange-tile{animation:none}}
 .arrange-num{position:absolute;top:6px;left:6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#2a2a27;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;box-shadow:0 1px 4px #0003}
 .arrange-grip{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:50%;background:#fffffff2;color:#2a2a27;display:grid;place-items:center;box-shadow:0 1px 6px #0003;touch-action:none;cursor:grab}
-.arrange-steps{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:2px;padding:4px;background:linear-gradient(transparent,#ffffffee 35%)}
+.arrange-steps{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:2px;padding:4px;}
 .arrange-step{width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid #d8d8d0;display:grid;place-items:center;color:#2a2a27;flex-shrink:0}.arrange-step:disabled{opacity:.25}
-.arrange-title{flex:1;min-width:0;font-size:11px;font-weight:600;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3a3a35}
+.arrange-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* 새 필렛을 열었을 때 우측 위에서 작성을 취소해요. */
 .editor-cancel{position:fixed;top:14px;right:16px;z-index:30;display:inline-flex;align-items:center;gap:4px;background:#fffffff0;border:1px solid #dddcd5;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:600;color:#3a3a36;box-shadow:0 2px 10px #0000000f}.editor-cancel:hover{background:#f1f1ec}
 .cancel-row{margin-top:18px}.cancel-row .primary{flex:1;font-size:12px}

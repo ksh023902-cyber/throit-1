@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, Feather, GripVertical, LayoutGrid, Move, PenLine, Plus, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Feather, GripVertical, LayoutGrid, Move, PenLine, Plus, Settings as SettingsIcon, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useMedia } from '../lib/storage';
 import { visiblePages } from '../lib/domain';
@@ -48,8 +48,8 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
     <div className="sp-stats"><div><strong>{pages.length}</strong><span>{t('필렛')}</span></div><div><strong>{posted}</strong><span>{t('게시')}</span></div><button className="sp-stat" aria-label={t('보관한 필렛 보기 ({n})',{n:saved.length})} onClick={()=>setSavedOpen(true)}><strong>{saved.length}</strong><span>{t('보관')}</span></button></div>
    </nav>
   </div>
-  {pages.length>0&&<div className={`sp-grid-bar ${order?'arranging':''}`}>{order?<><div className="arrange-hint"><Move size={16}/><span><strong>{t('위치 옮기기')}</strong>{t('손잡이를 끌어 원하는 자리에 놓거나, 화살표로 한 칸씩 옮겨요.')}</span></div><div className="arrange-actions"><button type="button" className="sp-btn ghost" onClick={()=>{setOrder(null);setDrag(null);}}>{t('취소')}</button><button type="button" className="sp-btn dark" onClick={finishArrange}><Check size={15}/> {t('완료')}</button></div></>
-   :<><span className="sp-grid-label"><LayoutGrid size={15}/> {t('내 필렛')}</span>{pages.length>1&&<button type="button" className="sp-move-btn" onClick={startArrange}><Move size={15}/> {t('위치 옮기기')}</button>}</>}</div>}
+  {pages.length>0&&<div className={`sp-grid-bar ${order?'arranging':''}`}>{order?<><span className="arrange-hint" role="img" aria-label={t('위치 옮기기')} title={t('손잡이를 끌어 원하는 자리에 놓거나, 화살표로 한 칸씩 옮겨요.')}><Move size={18}/></span><div className="arrange-actions"><button type="button" className="icon-btn arrange-cancel" aria-label={t('취소')} title={t('취소')} onClick={()=>{setOrder(null);setDrag(null);}}><X size={18}/></button><button type="button" className="icon-btn arrange-done" aria-label={t('완료')} title={t('완료')} onClick={finishArrange}><Check size={18}/></button></div></>
+   :<><span className="sp-grid-label" role="img" aria-label={t('내 필렛')}><LayoutGrid size={17}/></span>{pages.length>1&&<button type="button" className="icon-btn sp-move-btn" aria-label={t('위치 옮기기')} title={t('위치 옮기기')} onClick={startArrange}><Move size={18}/></button>}</>}</div>}
   {pages.length?<div ref={grid} className={`sp-grid ${order?'is-arranging':''}`}>{order?arranged.map((p,i)=>{const title=p.title||t('제목 없는 필렛');return <div key={p.id} data-arrange-id={p.id} className={`page-tile sp-tile sp-page arrange-tile ${drag?.id===p.id?'is-dragging':''}`} style={{animationDelay:`${-(i%3)*.13}s`}} onPointerDown={e=>grab(e,p.id)}>
     <PageCanvas page={p} mini/><div className="arrange-num" aria-hidden="true">{i+1}</div><div className="arrange-grip" role="img" aria-label={t('{title} 끌어서 옮기기',{title})}><GripVertical size={18}/></div>
     <div className="arrange-steps"><button type="button" className="arrange-step" aria-label={t('{title} 앞으로',{title})} disabled={i===0} onClick={()=>setOrder(shift(order,p.id,i-1))}><ArrowLeft size={16}/></button><span className="arrange-title">{title}</span><button type="button" className="arrange-step" aria-label={t('{title} 뒤로',{title})} disabled={i===arranged.length-1} onClick={()=>setOrder(shift(order,p.id,i+1))}><ArrowRight size={16}/></button></div></div>;})
