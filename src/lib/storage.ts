@@ -3,9 +3,13 @@ import { useEffect, useState } from 'react';
 import type { AppData } from '../types';
 let dbPromise: Promise<IDBDatabase>;
 export function db() { return dbPromise ||= new Promise((resolve,reject) => { const r = indexedDB.open('throit-v1',1); r.onupgradeneeded = () => { r.result.createObjectStore('state'); r.result.createObjectStore('media'); }; r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); }); }
-export async function readState(): Promise<AppData | undefined> { const database=await db(); return new Promise((resolve,reject)=> { const r=database.transaction('state').objectStore('state').get('app'); r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error); }); }
-export async function writeState(data:AppData) { const database=await db();return new Promise<void>((resolve,reject)=>{const tx=database.transaction('state','readwrite');tx.objectStore('state').put(data,'app');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);}); }
+/** 저장 칸: 로그인하지 않았으면 'app', 로그인했으면 계정마다 'app:<계정 id>'. */
+export async function readState<T = AppData>(key='app'): Promise<T | undefined> { const database=await db(); return new Promise((resolve,reject)=> { const r=database.transaction('state').objectStore('state').get(key); r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error); }); }
+export async function writeState(data:unknown,key='app') { const database=await db();return new Promise<void>((resolve,reject)=>{const tx=database.transaction('state','readwrite');tx.objectStore('state').put(data,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);}); }
 export async function storeMedia(file:File) { if(!/^(image|video)\//.test(file.type)) throw new Error(t('사진 또는 영상 파일을 선택해주세요.'));if(file.size>20*1024*1024)throw new Error(t('20MB 이하의 파일을 선택해주세요.'));await ensureSpace(file.size);const id=crypto.randomUUID(),database=await db();await new Promise<void>((resolve,reject)=>{const tx=database.transaction('media','readwrite');tx.objectStore('media').put(file,id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});return id; }
+export async function deleteState(key:string) { const database=await db();return new Promise<void>((resolve,reject)=>{const tx=database.transaction('state','readwrite');tx.objectStore('state').delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);}); }
+/** 다른 기기에서 받아 온 사진·영상을 같은 id로 저장해요. */
+export async function putMedia(id:string,blob:Blob) { const database=await db();await new Promise<void>((resolve,reject)=>{const tx=database.transaction('media','readwrite');tx.objectStore('media').put(blob,id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);}); }
 /** 주소(/images/…, https://…)는 그대로 쓰고, 나머지는 이 기기에 저장한 사진·영상의 id예요. */
 export const isMediaUrl=(id?:string)=>!!id&&/^(\/|https?:|data:|blob:)/.test(id);
 /** 이 기기에 저장한 사진·영상을 꺼내요(필렛을 다른 사람과 나눌 때 올리려고). */

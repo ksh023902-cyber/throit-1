@@ -205,3 +205,12 @@ img.story-media{background:transparent}
 .comment-form{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:22px;padding:4px 4px 4px 14px}.comment-form input{flex:1;min-width:0;border:0;outline:0;background:none;height:36px}
 @media(max-width:640px){.feed-actions{gap:6px}.feed-overlay .social-btn{height:40px;min-width:40px;padding:0 10px}}
 .account-tabs+.account-buttons{margin-top:14px}.forgot-screen .account-email{margin-top:18px}
+
+.storage-status{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink)}
+.storage-status svg{flex:none;margin-top:1px}
+.storage-status div{display:flex;flex-direction:column;gap:4px}
+.storage-status strong{font-size:15px}
+.storage-status span{font-size:13px;color:#6b6a66;line-height:1.45}
+.storage-status.device svg{color:#b26a00}
+.storage-status.cloud svg{color:#2f6f4f}
+.storage-ok{background:var(--ink)!important}

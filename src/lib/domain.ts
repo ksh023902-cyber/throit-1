@@ -26,7 +26,7 @@ export function publishPage(data: AppData, page: DiaryPage): AppData {
 export function newPage(diaryId: string, authorId: string): DiaryPage { return { id: uid(), diaryId, authorId, title: '', body: '', tags: [], theme: 'white', elements: [], strokes: [], createdAt: new Date().toISOString() }; }
 /** 책장 배치: 내가 쓴 필렛의 순서와 숨길 필렛. */
 export type ShelfLayout = { pageOrder: string[]; hiddenPageIds: string[] };
-const byOrder = <T extends { id: string }>(items: T[], order: string[]) => { const rank = new Map(order.map((id, i) => [id, i])); return items.map((item, i) => ({ item, i })).sort((a, b) => (rank.get(a.item.id) ?? order.length + a.i) - (rank.get(b.item.id) ?? order.length + b.i)).map(x => x.item); };
+export const byOrder = <T extends { id: string }>(items: T[], order: string[]) => { const rank = new Map(order.map((id, i) => [id, i])); return items.map((item, i) => ({ item, i })).sort((a, b) => (rank.get(a.item.id) ?? order.length + a.i) - (rank.get(b.item.id) ?? order.length + b.i)).map(x => x.item); };
 export function arrangeShelf(data: AppData, layout: ShelfLayout): AppData {
  const mine = new Set([...data.drafts.map(p => p.id), ...data.published.filter(p => p.authorId === data.profile.id).map(p => p.id)]);
  return { ...data, drafts: byOrder(data.drafts, layout.pageOrder), hiddenIds: [...new Set([...(data.hiddenIds || []).filter(id => !mine.has(id)), ...layout.hiddenPageIds.filter(id => mine.has(id))])] };

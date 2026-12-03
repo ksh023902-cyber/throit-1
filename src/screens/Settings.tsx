@@ -1,4 +1,4 @@
-import { ChevronLeft, Check, LogOut, UserRound } from 'lucide-react';
+import { ChevronLeft, Check, Cloud, LogOut, Smartphone, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
 import { authErrorMessage, deleteAccount, resetPassword, signIn, signInEmail, signOutAccount, signUpEmail, useAuth, type AuthProviderId } from '../lib/auth';
@@ -119,6 +119,7 @@ export function Settings({ onBack, forgotEmail }: { onBack: () => void; forgotEm
   return <section className="content-screen settings-screen">
     <div className="sp-top"><button className="icon-btn" aria-label={t('뒤로')} title={t('뒤로')} onClick={onBack}><ChevronLeft size={22} /></button><h1>{t('설정')}</h1><span /></div>
     <AccountSection initialEmail={email} onForgot={e => { setEmail(e); setForgot(true); window.scrollTo(0, 0); }} />
+    <StorageStatus />
     <fieldset className="settings-group">
       <legend>{t('언어')}</legend>
       <p className="quiet">{t('앱에 보이는 글의 언어를 골라요. 이 기기에만 저장돼요.')}</p>
@@ -127,4 +128,37 @@ export function Settings({ onBack, forgotEmail }: { onBack: () => void; forgotEm
       </div>
     </fieldset>
   </section>;
+}
+
+/** 필렛이 어디에 저장되는지: 무료는 이 기기에만, 구독자는 서버에 보관하고 모든 기기에 동기화. */
+export function StorageStatus() {
+  const { account, storageMode } = useStore();
+  if (!account || storageMode === 'checking') return null;
+  const cloud = storageMode === 'cloud';
+  return <fieldset className="settings-group">
+    <legend>{t('저장')}</legend>
+    <div className={`storage-status ${cloud ? 'cloud' : 'device'}`} role="status">
+      {cloud ? <Cloud size={20} /> : <Smartphone size={20} />}
+      <div><strong>{cloud ? t('모든 기기에 동기화돼요') : t('이 기기에만 저장돼요')}</strong>{!cloud && <span>{t('기기를 바꾸거나 브라우저 데이터를 지우면 필렛이 사라질 수 있어요.')}</span>}</div>
+    </div>
+  </fieldset>;
+}
+
+/** 로그인한 뒤 저장 방식을 한 번 꼭 확인하게 해요(무료 → 구독처럼 방식이 바뀌면 다시). */
+export function StorageNotice() {
+  const { account, storageMode, ready } = useStore();
+  const key = `throit-storage-notice:${account}`;
+  const [seen, setSeen] = useState<string | null>(() => { try { return localStorage.getItem(key); } catch { return null; } });
+  const [shownFor, setShownFor] = useState(key);
+  if (shownFor !== key) { setShownFor(key); try { setSeen(localStorage.getItem(key)); } catch { setSeen(null); } }
+  if (!ready || !account || storageMode === 'checking' || seen === storageMode) return null;
+  const ok = () => { try { localStorage.setItem(key, storageMode); } catch { /* 다음에 다시 보여요 */ } setSeen(storageMode); };
+  const cloud = storageMode === 'cloud';
+  return <Modal title={t('필렛 저장 위치')} onClose={ok}>
+    <div className={`storage-status ${cloud ? 'cloud' : 'device'}`}>
+      {cloud ? <Cloud size={20} /> : <Smartphone size={20} />}
+      <div><strong>{cloud ? t('모든 기기에 동기화돼요') : t('이 기기에만 저장돼요')}</strong><span>{cloud ? t('필렛이 서버에 보관되고, 로그인한 컴퓨터·태블릿·휴대폰에서 똑같이 보여요.') : t('기기를 바꾸거나 브라우저 데이터를 지우면 필렛이 사라질 수 있어요.')}</span></div>
+    </div>
+    <div className="account-confirm"><button type="button" className="danger-fill storage-ok" onClick={ok}>{t('확인')}</button></div>
+  </Modal>;
 }

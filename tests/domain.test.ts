@@ -36,3 +36,22 @@ test('sharing a page swaps on-device photo ids for public addresses without touc
  assert.deepEqual(pageAssetIds(p),['bg','ph','vd','/images/x.png']);
  const s=withAssets(p,{bg:'https://x/bg',ph:'https://x/ph',vd:'https://x/vd'});
  assert.equal(s.backgroundAssetId,'https://x/bg');assert.equal(s.elements[0].assetId,'https://x/ph');assert.equal(s.elements[1].attachment?.assetId,'https://x/vd');assert.equal(s.elements[2].assetId,'/images/x.png');assert.equal(p.elements[0].assetId,'ph');});
+import { localRecords, mergeRemote, pendingPush, stampChanges } from '../src/lib/syncMerge.ts';
+test('sync: changes get stamped, deletes leave a record, and the newer side wins when merging',()=>{
+ const a0=initialData();const p={...newPage('my-diary','me'),title:'첫 필렛'};
+ const a1=stampChanges(a0,{...a0,drafts:[p]},'2026-01-01T00:00:01.000Z');
+ assert.equal(a1.drafts[0].updatedAt,'2026-01-01T00:00:01.000Z');assert.equal(a1.metaUpdatedAt,'2026-01-01T00:00:01.000Z');
+ const push=pendingPush(a1,{});assert.deepEqual(push.records.map(r=>r.key),[`d:${p.id}`]);assert.ok(push.state);
+ // 다른 기기: 아무것도 없는 상태에서 받으면 필렛과 순서가 들어와요
+ const b=mergeRemote(initialData(),{records:push.records,state:push.state});assert.ok(b.changed);assert.equal(b.data.drafts[0].title,'첫 필렛');
+ assert.equal(b.data.published.filter(x=>x.authorId==='me').length,0);
+ // 이 기기에서 더 나중에 고친 게 있으면 서버의 예전 것으로 덮지 않아요
+ const a2=stampChanges(a1,{...a1,drafts:[{...a1.drafts[0],title:'고친 필렛'}]},'2026-01-01T00:00:05.000Z');
+ assert.equal(mergeRemote(a2,{records:push.records,state:null}).changed,false);
+ // 다른 기기에서 지운 게 더 나중이면 이 기기에서도 지워요
+ const del=mergeRemote(a2,{records:[{key:`d:${p.id}`,page:null,updatedAt:'2026-01-01T00:00:09.000Z'}],state:null});assert.equal(del.data.drafts.length,0);
+ const a3=stampChanges(a2,{...a2,drafts:[]},'2026-01-01T00:00:10.000Z');assert.ok(localRecords(a3).some(r=>r.key===`d:${p.id}`&&r.page===null));
+ // 올린 필렛도 같이 맞춰요
+ const posted=stampChanges(a1,publishPage(a1,a1.drafts[0]),'2026-01-01T00:00:03.000Z');assert.ok(pendingPush(posted,{}).records.some(r=>r.key===`p:${p.id}`));
+ const c=mergeRemote(initialData(),{records:pendingPush(posted,{}).records,state:null});assert.equal(c.data.published[0].id,p.id);assert.equal(c.data.published[0].authorId,'me');
+});

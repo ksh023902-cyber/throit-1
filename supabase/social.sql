@@ -117,3 +117,99 @@ create policy "media update own" on storage.objects for update to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "media delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ===== 유료 구독자: 필렛을 서버에 보관하고 여러 기기에서 맞춰요 =====
+
+-- 6) 구독 상태. 앱(로그인한 사람)은 자기 것을 읽기만 하고, 바꾸는 건 결제 서비스(서버 키)나 이 SQL 편집기만 할 수 있어요.
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  active boolean not null default false,
+  plan text,
+  provider text,
+  current_period_end timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.subscriptions enable row level security;
+drop policy if exists "subscriptions read own" on public.subscriptions;
+create policy "subscriptions read own" on public.subscriptions for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.subscriptions from anon, authenticated;
+grant select on public.subscriptions to authenticated;
+
+create or replace function public.is_subscriber() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.subscriptions s where s.user_id = auth.uid() and s.active and (s.current_period_end is null or s.current_period_end > now()));
+$$;
+grant execute on function public.is_subscriber() to authenticated;
+
+-- 7) 구독자의 필렛(책장·올린 필렛, 지운 기록) — 본인만 읽고 쓸 수 있어요.
+create table if not exists public.vault_pages (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  key text not null,
+  page jsonb,
+  updated_at timestamptz not null,
+  server_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+create index if not exists vault_pages_server_idx on public.vault_pages (user_id, server_at);
+
+-- 8) 구독자의 나머지(프로필, 일기장, 숨김·보관, 스티커, 책장 순서)
+create table if not exists public.vault_state (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null,
+  server_at timestamptz not null default now()
+);
+
+-- 더 예전 것이 나중에 도착하면 덮어쓰지 않아요(나중에 바뀐 쪽이 이겨요).
+create or replace function public.vault_newer_wins() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' and new.updated_at < old.updated_at then return null; end if;
+  new.server_at := clock_timestamp();
+  return new;
+end $$;
+drop trigger if exists vault_pages_newer on public.vault_pages;
+create trigger vault_pages_newer before insert or update on public.vault_pages for each row execute function public.vault_newer_wins();
+drop trigger if exists vault_state_newer on public.vault_state;
+create trigger vault_state_newer before insert or update on public.vault_state for each row execute function public.vault_newer_wins();
+
+alter table public.vault_pages enable row level security;
+alter table public.vault_state enable row level security;
+drop policy if exists "vault pages read own" on public.vault_pages;
+drop policy if exists "vault pages write subscriber" on public.vault_pages;
+drop policy if exists "vault pages update subscriber" on public.vault_pages;
+drop policy if exists "vault pages delete own" on public.vault_pages;
+create policy "vault pages read own" on public.vault_pages for select to authenticated using (user_id = auth.uid());
+create policy "vault pages write subscriber" on public.vault_pages for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());
+create policy "vault pages update subscriber" on public.vault_pages for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_subscriber());
+create policy "vault pages delete own" on public.vault_pages for delete to authenticated using (user_id = auth.uid());
+drop policy if exists "vault state read own" on public.vault_state;
+drop policy if exists "vault state write subscriber" on public.vault_state;
+drop policy if exists "vault state update subscriber" on public.vault_state;
+drop policy if exists "vault state delete own" on public.vault_state;
+create policy "vault state read own" on public.vault_state for select to authenticated using (user_id = auth.uid());
+create policy "vault state write subscriber" on public.vault_state for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());
+create policy "vault state update subscriber" on public.vault_state for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_subscriber());
+create policy "vault state delete own" on public.vault_state for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update, delete on public.vault_pages, public.vault_state to authenticated;
+
+-- 9) 구독자 사진 저장소(비공개): vault/<계정 id>/<사진 id>. 본인만 보고, 구독 중일 때만 올릴 수 있어요.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('vault', 'vault', false, 20971520)
+on conflict (id) do update set public = false, file_size_limit = 20971520;
+
+drop policy if exists "vault read own" on storage.objects;
+drop policy if exists "vault upload subscriber" on storage.objects;
+drop policy if exists "vault update subscriber" on storage.objects;
+drop policy if exists "vault delete own" on storage.objects;
+create policy "vault read own" on storage.objects for select to authenticated
+  using (bucket_id = 'vault' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "vault upload subscriber" on storage.objects for insert to authenticated
+  with check (bucket_id = 'vault' and (storage.foldername(name))[1] = auth.uid()::text and public.is_subscriber());
+create policy "vault update subscriber" on storage.objects for update to authenticated
+  using (bucket_id = 'vault' and (storage.foldername(name))[1] = auth.uid()::text and public.is_subscriber());
+create policy "vault delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'vault' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 테스트용: 내 계정을 구독자로 만들기 (아래 이메일을 바꾼 뒤, 이 두 줄만 골라서 실행)
+-- insert into public.subscriptions (user_id, active, plan) select id, true, 'test' from auth.users where email = '내이메일@example.com'
+--   on conflict (user_id) do update set active = true, current_period_end = null, updated_at = now();

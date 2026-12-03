@@ -9,6 +9,8 @@ const openSettings = async (page: Page) => {
 /** 가짜 로그인 서비스: 계정 목록과 로그인 상태를 localStorage에 기억해서 새로고침 뒤에도 유지돼요. */
 const mockAuth = () => {
   const read = (k: string) => JSON.parse(localStorage.getItem(k) || 'null');
+  // 저장 위치 확인 창은 sync.spec.ts에서 따로 확인해요.
+  ['google-1', 'apple-1', 'e-1'].forEach(u => localStorage.setItem(`throit-storage-notice:${u}`, 'device'));
   const listeners = new Set<(u: unknown) => void>();
   const emit = (u: unknown) => listeners.forEach(f => f(u));
   (window as any).__throitAuth = {

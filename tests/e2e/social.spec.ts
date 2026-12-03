@@ -6,6 +6,7 @@ const mockSocial = (signedIn: boolean) => {
   const likes = new Set<string>(), comments: any[] = [], follows = new Set<string>();
   w.__calls = [];
   const user = { uid: 'u-me', name: '', email: 'me@example.com', photo: '', provider: 'email' };
+  localStorage.setItem('throit-storage-notice:u-me', 'device');
   if (signedIn) w.__throitAuth = { onChange: (cb: any) => { setTimeout(() => cb(user), 0); return () => {}; }, signIn: async () => null, signUpEmail: async () => ({ needsConfirm: true, result: null }), signInEmail: async () => null, resetPassword: async () => {}, updatePassword: async () => {}, signOut: async () => {}, deleteAccount: async () => {} };
   w.__throitSocial = {
     feed: async () => ({ pages: [], authors: [] }),
