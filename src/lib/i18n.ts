@@ -28,6 +28,7 @@ export const en: Record<string, string> = {
   '펜 설정': 'Pen settings', '펜 종류': 'Pen type', '펜 색상': 'Pen color', '색 직접 고르기': 'Pick a custom color', '펜 굵기': 'Pen thickness',
   '볼펜': 'Ballpoint', '굵기가 일정한 펜': 'A pen with even thickness', '만년필': 'Fountain pen', '천천히 그으면 굵고, 빨리 그으면 가늘어져요': 'Thick when slow, thin when fast', '붓펜': 'Brush pen', '끝이 뾰족하게 빠지는 붓 느낌': 'A brush feel with pointed ends', '연필': 'Pencil', '얇고 반투명해서 겹치면 진해져요': 'Thin and translucent, darker where it overlaps', '형광펜': 'Highlighter', '투명하게 글씨 위에 칠할 수 있어요': 'Paint over writing transparently',
   '가늘게': 'Fine', '보통': 'Medium', '굵게': 'Bold',
+  '지우개': 'Eraser', '지우개 크기': 'Eraser size', '작게': 'Small', '크게': 'Large', '아주 크게': 'Extra large',
   '먹색': 'Ink black', '회색': 'Gray', '남색': 'Navy', '하늘색': 'Sky blue', '초록': 'Green', '겨자색': 'Mustard', '주황': 'Orange', '빨강': 'Red', '분홍': 'Pink', '보라': 'Purple',
   // 글꼴
   '손글씨': 'Handwriting', '붓·마커': 'Brush & marker', '반듯한 글씨': 'Neat type',
