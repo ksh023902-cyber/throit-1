@@ -33,3 +33,10 @@ export function arrangeShelf(data: AppData, layout: ShelfLayout): AppData {
 }
 /** 책장에 보이는 필렛 (숨긴 필렛은 빠져요). */
 export const visiblePages = (data: AppData) => { const hidden = new Set(data.hiddenIds || []); return data.drafts.filter(p => !hidden.has(p.id)); };
+/** 필렛이 쓰는 사진·영상 id(배경, 사진·스티커, 첨부)를 모두 모아요. */
+export const pageAssetIds = (page: DiaryPage) => [...new Set([page.backgroundAssetId, ...page.elements.flatMap(e => [e.assetId, e.attachment?.assetId])].filter((x): x is string => !!x))];
+/** 사진·영상 id를 바꾼 복사본을 만들어요(이 기기 id → 누구나 볼 수 있는 주소). */
+export function withAssets(page: DiaryPage, map: Record<string, string>): DiaryPage {
+ const m = (id?: string) => id && map[id] ? map[id] : id;
+ return { ...page, backgroundAssetId: m(page.backgroundAssetId), elements: page.elements.map(e => ({ ...e, assetId: m(e.assetId), ...(e.attachment ? { attachment: { ...e.attachment, assetId: m(e.attachment.assetId) } } : {}) })) };
+}

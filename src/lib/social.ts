@@ -1,0 +1,126 @@
+/** 좋아요·댓글·팔로우와 다른 사람이 올린 필렛. 실제 데이터는 Supabase(supabase/social.sql)에 있어요. */
+import { useEffect, useMemo, useState } from 'react';
+import type { AppData, DiaryPage, Profile } from '../types';
+import { authConfigured } from './authConfig';
+import { getAuthState, requireLogin, useAuth } from './auth';
+import { pageAssetIds, withAssets } from './domain';
+import { isMediaUrl, readMedia } from './storage';
+import { useStore } from './store';
+import { t } from './i18n';
+
+export type SocialAuthor = { id: string; handle: string; bio?: string; photo?: string };
+export type SocialComment = { id: string; postId: string; userId: string; body: string; createdAt: string; author?: SocialAuthor };
+export type PostStat = { likes: number; comments: number; liked: boolean };
+export type FollowStat = { followers: number; following: number; iFollow: boolean };
+export type SocialAdapter = {
+  feed: () => Promise<{ pages: DiaryPage[]; authors: SocialAuthor[] }>;
+  authors: (ids: string[]) => Promise<SocialAuthor[]>;
+  postStats: (ids: string[], me?: string) => Promise<Record<string, PostStat>>;
+  setLike: (postId: string, me: string, on: boolean) => Promise<void>;
+  comments: (postId: string) => Promise<SocialComment[]>;
+  addComment: (postId: string, me: string, body: string) => Promise<SocialComment>;
+  deleteComment: (id: string) => Promise<void>;
+  followStats: (target: string, me?: string) => Promise<FollowStat>;
+  setFollow: (me: string, target: string, on: boolean) => Promise<void>;
+  saveProfile: (me: string, p: { handle: string; bio: string; photo?: string }) => Promise<void>;
+  uploadMedia: (me: string, assetId: string, blob: Blob) => Promise<string>;
+  savePost: (me: string, page: DiaryPage, hidden: boolean) => Promise<void>;
+};
+
+declare global { interface Window { __throitSocial?: SocialAdapter } }
+
+let adapter: Promise<SocialAdapter | null> | null = null;
+/** 테스트에서는 window.__throitSocial로 가짜 서버를 넣을 수 있어요. */
+export function loadSocial(): Promise<SocialAdapter | null> {
+  return adapter ||= (async () => typeof window !== 'undefined' && window.__throitSocial ? window.__throitSocial : authConfigured() ? (await import('./supabaseSocial')).createSupabaseSocial() : null)().catch(() => null);
+}
+const me = () => getAuthState().user?.uid;
+export const socialError = () => t('지금은 반영하지 못했어요. 잠시 후 다시 시도해주세요.');
+
+// 화면 여러 곳이 같은 숫자를 보도록 한곳에 모아 둬요.
+type State = { remote: DiaryPage[]; authors: Record<string, SocialAuthor>; stats: Record<string, PostStat>; follows: Record<string, FollowStat> };
+let state: State = { remote: [], authors: {}, stats: {}, follows: {} };
+const listeners = new Set<(s: State) => void>();
+const set = (fn: (s: State) => Partial<State>) => { state = { ...state, ...fn(state) }; listeners.forEach(f => f(state)); };
+export function useSocial(): State { const [s, setS] = useState(state); useEffect(() => { listeners.add(setS); setS(state); return () => { listeners.delete(setS); }; }, []); return s; }
+const addAuthors = (list: SocialAuthor[]) => set(s => ({ authors: { ...s.authors, ...Object.fromEntries(list.map(a => [a.id, a])) } }));
+
+/** 다른 사람이 올린 필렛을 불러와요. 준비가 안 됐으면 예시 필렛만 보여요. */
+export async function refreshFeed() { const a = await loadSocial(); if (!a) return; try { const { pages, authors } = await a.feed(); addAuthors(authors); set(() => ({ remote: pages })); } catch { /* 표가 아직 없으면 예시만 보여줘요 */ } }
+export async function loadStats(ids: string[]) { const a = await loadSocial(); if (!a || !ids.length) return; try { const s = await a.postStats(ids, me()); set(st => ({ stats: { ...st.stats, ...s } })); } catch { /* 숫자는 0으로 보여요 */ } }
+export async function loadFollow(target: string) { const a = await loadSocial(); if (!a || !target) return; try { const f = await a.followStats(target, me()); set(s => ({ follows: { ...s.follows, [target]: f } })); } catch { /* 숫자는 0으로 보여요 */ } }
+
+const statOf = (id: string): PostStat => state.stats[id] || { likes: 0, comments: 0, liked: false };
+const patchStat = (id: string, p: Partial<PostStat>) => set(s => ({ stats: { ...s.stats, [id]: { ...statOf(id), ...p } } }));
+
+/** 좋아요를 누르거나 취소해요. 로그인하지 않았으면 로그인 창이 떠요. 실패하면 오류 문구를 돌려줘요. */
+export async function toggleLike(postId: string): Promise<string> {
+  const uid = requireLogin(); if (!uid) return '';
+  const before = statOf(postId), on = !before.liked;
+  patchStat(postId, { liked: on, likes: Math.max(0, before.likes + (on ? 1 : -1)) });
+  try { const a = await loadSocial(); if (!a) throw new Error('off'); await a.setLike(postId, uid, on); return ''; }
+  catch { patchStat(postId, before); return socialError(); }
+}
+export async function toggleFollow(target: string): Promise<string> {
+  const uid = requireLogin(); if (!uid || uid === target) return '';
+  const before = state.follows[target] || { followers: 0, following: 0, iFollow: false }, on = !before.iFollow;
+  set(s => ({ follows: { ...s.follows, [target]: { ...before, iFollow: on, followers: Math.max(0, before.followers + (on ? 1 : -1)) } } }));
+  try { const a = await loadSocial(); if (!a) throw new Error('off'); await a.setFollow(uid, target, on); void loadFollow(uid); return ''; }
+  catch { set(s => ({ follows: { ...s.follows, [target]: before } })); return socialError(); }
+}
+export async function fetchComments(postId: string) { const a = await loadSocial(); if (!a) return []; const list = await a.comments(postId); addAuthors(list.flatMap(c => c.author ? [c.author] : [])); patchStat(postId, { comments: list.length }); return list; }
+export async function postComment(postId: string, body: string): Promise<SocialComment | null> {
+  const uid = requireLogin(); if (!uid) return null;
+  const a = await loadSocial(); if (!a) throw new Error('off');
+  const c = await a.addComment(postId, uid, body.trim());
+  patchStat(postId, { comments: statOf(postId).comments + 1 });
+  return c;
+}
+export async function removeComment(c: SocialComment) { const a = await loadSocial(); if (!a) throw new Error('off'); await a.deleteComment(c.id); patchStat(c.postId, { comments: Math.max(0, statOf(c.postId).comments - 1) }); }
+
+/** 내 필렛(이 기기) + 다른 사람이 올린 필렛. 같은 필렛이면 이 기기 것을 써요. */
+export function useAllPublished(): DiaryPage[] {
+  const { data } = useStore(); const { remote } = useSocial();
+  return useMemo(() => { const local = new Set(data.published.map(p => p.id)); return [...data.published, ...remote.filter(p => !local.has(p.id))]; }, [data.published, remote]);
+}
+/** 글쓴이 정보: 내 필렛이면 내 프로필, 아니면 서버에 있는 프로필(없으면 아이디 그대로). */
+export function useAuthor(authorId: string) {
+  const { data } = useStore(); const { authors } = useSocial(); const auth = useAuth();
+  const own = authorId === data.profile.id || (!!auth.user && authorId === auth.user.uid);
+  const remote = authors[authorId];
+  return { own, handle: own ? data.profile.handle : remote?.handle || authorId, photo: own ? data.profile.photo : remote?.photo, bio: own ? data.profile.bio : remote?.bio || '', followId: own ? auth.user?.uid || '' : authorId };
+}
+
+// ---- 로그인한 동안 내 프로필과 올린 필렛을 서버에 맞춰 둬요 ----
+const SYNC_KEY = 'throit-synced';
+const readSynced = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch { return {}; } };
+const writeSynced = (m: Record<string, string>) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); } catch { /* 다음에 다시 올려요 */ } };
+let queue: Promise<void> = Promise.resolve();
+
+async function share(a: SocialAdapter, uid: string, ids: string[]): Promise<Record<string, string>> {
+  const map: Record<string, string> = {};
+  for (const id of ids) { if (isMediaUrl(id)) continue; const blob = await readMedia(id); if (blob) map[id] = await a.uploadMedia(uid, id, blob); }
+  return map;
+}
+/** 바뀐 것만 올려요. 사진·스티커는 저장소에 올리고 그 주소로 바꿔 넣어요. */
+export function syncMine(data: AppData, uid: string) {
+  queue = queue.then(async () => {
+    const a = await loadSocial(); if (!a) return;
+    const synced = readSynced(), hidden = new Set(data.hiddenIds || []);
+    const p: Profile = data.profile, profileKey = `${uid}:profile`, profileSig = JSON.stringify([p.handle, p.bio, p.photo || '']);
+    if (synced[profileKey] !== profileSig) {
+      const photo = p.photo ? (await share(a, uid, [p.photo]))[p.photo] || (isMediaUrl(p.photo) ? p.photo : undefined) : undefined;
+      await a.saveProfile(uid, { handle: p.handle, bio: p.bio, photo });
+      synced[profileKey] = profileSig; writeSynced(synced);
+      addAuthors([{ id: uid, handle: p.handle, bio: p.bio, photo }]);
+    }
+    for (const page of data.published.filter(x => x.authorId === p.id)) {
+      const key = `${uid}:${page.id}`, sig = `${page.publishedAt}|${hidden.has(page.id)}`;
+      if (synced[key] === sig) continue;
+      const shared = withAssets(page, await share(a, uid, pageAssetIds(page)));
+      await a.savePost(uid, { ...shared, authorId: uid }, hidden.has(page.id));
+      synced[key] = sig; writeSynced(synced);
+    }
+  }).catch(() => { /* 표가 아직 없거나 인터넷이 끊기면 다음에 다시 시도해요 */ });
+  return queue;
+}

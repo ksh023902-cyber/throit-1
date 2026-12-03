@@ -31,3 +31,8 @@ test('every Korean UI string has an English translation, and t() fills placehold
  assert.deepEqual(missing,[]);
  assert.equal(t('올린 필렛 {n}개',{n:3}),'올린 필렛 3개');setLang('en');assert.equal(t('올린 필렛 {n}개',{n:3}),'3 posted fillets');assert.equal(t('피드'),'Feed');setLang('ko');assert.equal(t('피드'),'피드');
 });
+import { pageAssetIds, withAssets } from '../src/lib/domain.ts';
+test('sharing a page swaps on-device photo ids for public addresses without touching the original',()=>{const p={...newPage('d','me'),backgroundAssetId:'bg',elements:[{id:'a',kind:'photo' as const,x:0,y:0,width:1,rotation:0,assetId:'ph'},{id:'b',kind:'sticker' as const,x:0,y:0,width:1,rotation:0,text:'✿',attachment:{kind:'video' as const,assetId:'vd'}},{id:'c',kind:'photo' as const,x:0,y:0,width:1,rotation:0,assetId:'/images/x.png'}]};
+ assert.deepEqual(pageAssetIds(p),['bg','ph','vd','/images/x.png']);
+ const s=withAssets(p,{bg:'https://x/bg',ph:'https://x/ph',vd:'https://x/vd'});
+ assert.equal(s.backgroundAssetId,'https://x/bg');assert.equal(s.elements[0].assetId,'https://x/ph');assert.equal(s.elements[1].attachment?.assetId,'https://x/vd');assert.equal(s.elements[2].assetId,'/images/x.png');assert.equal(p.elements[0].assetId,'ph');});

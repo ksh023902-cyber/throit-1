@@ -22,14 +22,15 @@ export type AuthAdapter = {
 };
 /** off: 로그인 서비스가 아직 연결되지 않음, loading: 확인 중 */
 export type AuthStatus = 'off' | 'loading' | 'signedOut' | 'signedIn';
-export type AuthState = { status: AuthStatus; user: AuthUser | null; lastResult: SignInResult; lastError: string; recovery: boolean };
+/** prompt: 좋아요·댓글·팔로우처럼 로그인이 필요한 걸 눌러서 로그인 창을 띄워야 할 때 */
+export type AuthState = { status: AuthStatus; user: AuthUser | null; lastResult: SignInResult; lastError: string; recovery: boolean; prompt: boolean };
 
 declare global { interface Window { __throitAuth?: AuthAdapter } }
 
-let state: AuthState = { status: 'loading', user: null, lastResult: null, lastError: '', recovery: false };
+let state: AuthState = { status: 'loading', user: null, lastResult: null, lastError: '', recovery: false, prompt: false };
 let adapter: Promise<AuthAdapter | null> | null = null;
 const listeners = new Set<(s: AuthState) => void>();
-const set = (next: Partial<AuthState>) => { state = { ...state, ...next }; listeners.forEach(f => f(state)); };
+const set = (next: Partial<AuthState>) => { state = { ...state, ...next }; if (state.status === 'signedIn') state.prompt = false; listeners.forEach(f => f(state)); };
 
 function load(): Promise<AuthAdapter | null> {
   if (adapter) return adapter;
@@ -45,6 +46,9 @@ function load(): Promise<AuthAdapter | null> {
 }
 
 export const getAuthState = () => state;
+/** 로그인했으면 내 계정 id를 돌려주고, 아니면 로그인 창을 띄우고 null을 돌려줘요. */
+export function requireLogin(): string | null { if (state.status === 'signedIn' && state.user) return state.user.uid; set({ prompt: true }); return null; }
+export const closeLoginPrompt = () => set({ prompt: false });
 export function useAuth(): AuthState { const [s, setS] = useState(state); useEffect(() => { listeners.add(setS); void load(); setS(state); return () => { listeners.delete(setS); }; }, []); return s; }
 export const startAuth = () => { void load(); };
 /** 로그인하고 돌아온 결과(또는 오류)를 한 번만 꺼내요. 알림을 띄운 뒤 비워요. */

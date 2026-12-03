@@ -77,7 +77,7 @@ test('write → publish → search → save → reload → bookshelf → reopen'
   await page.reload();
   await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await expect(page.getByRole('button', { name: /나의 테스트 산책/ })).toBeVisible();
-  await page.getByRole('button', { name: '보관한 필렛 보기 (1)' }).click();
+  await page.getByRole('button', { name: '보관함 열기 (1)' }).click();
   await dialog(page, '보관한 필렛').getByRole('button', { name: /나의 테스트 산책/ }).click();
   const reopened = page.getByRole('dialog').last();
   await expect(reopened.locator('.sticker-symbol', { hasText: '✿' })).toBeVisible();

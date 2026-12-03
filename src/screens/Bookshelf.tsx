@@ -9,6 +9,10 @@ import { PageViewer } from '../components/PageViewer';
 import { Modal } from '../components/Modal';
 import { ProfileEditModal } from '../components/ProfileEditModal';
 import type { DiaryPage } from '../types';
+import { FollowStats } from '../components/Social';
+import { useAllPublished, useAuthor } from '../lib/social';
+import { useAuth } from '../lib/auth';
+function Handle({authorId}:{authorId:string}){return <span>@{useAuthor(authorId).handle}</span>;}
 
 const shift=(ids:string[],id:string,to:number)=>{const next=ids.filter(x=>x!==id);next.splice(Math.max(0,Math.min(next.length,to)),0,id);return next;};
 
@@ -18,8 +22,9 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
  const [editing,setEditing]=useState(false),[savedOpen,setSavedOpen]=useState(false),[hiddenOpen,setHiddenOpen]=useState(false),[viewer,setViewer]=useState<DiaryPage|null>(null);
  const avatar=useMedia(data.profile.photo);
  const pages=visiblePages(data),hidden=new Set(data.hiddenIds||[]);
- const posted=data.published.filter(p=>p.authorId===data.profile.id&&!hidden.has(p.id)).length,hiddenCount=data.drafts.length-pages.length,hiddenPages=data.drafts.filter(p=>hidden.has(p.id));
- const saved=data.savedIds.map(id=>data.published.find(p=>p.id===id&&!hidden.has(id))).filter((p):p is DiaryPage=>!!p);
+ const all=useAllPublished(),auth=useAuth();
+ const hiddenCount=data.drafts.length-pages.length,hiddenPages=data.drafts.filter(p=>hidden.has(p.id));
+ const saved=data.savedIds.map(id=>all.find(p=>p.id===id&&!hidden.has(id))).filter((p):p is DiaryPage=>!!p);
  // 위치 옮기기: 책장에서 바로 필렛을 끌어 원하는 자리에 놓고, 화살표로도 한 칸씩 옮겨요.
  const [order,setOrder]=useState<string[]|null>(null),[drag,setDrag]=useState<{id:string;gx:number;gy:number;x:number;y:number}|null>(null);
  const grid=useRef<HTMLDivElement>(null);
@@ -45,7 +50,7 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
    <nav className="sp-rail" aria-label={t('책장 메뉴')}>
     {onSettings&&<button className="icon-btn" aria-label={t('설정 열기')} title={t('설정')} onClick={onSettings}><SettingsIcon size={21}/></button>}
     <button className="icon-btn" aria-label={t('필렛 추가')} title={t('새 필렛 쓰기')} onClick={write}><Plus size={22}/></button>
-    <div className="sp-stats"><div><strong>{pages.length}</strong><span>{t('필렛')}</span></div><div><strong>{posted}</strong><span>{t('게시')}</span></div><button className="sp-stat" aria-label={t('보관한 필렛 보기 ({n})',{n:saved.length})} onClick={()=>setSavedOpen(true)}><strong>{saved.length}</strong><span>{t('보관')}</span></button></div>
+    <div className="sp-stats"><div><strong>{pages.length}</strong><span>{t('필렛')}</span></div><FollowStats target={auth.user?.uid||''}/></div>
    </nav>
   </div>
   {(data.drafts.length>0||saved.length>0)&&<div className={`sp-grid-bar ${order?'arranging':''}`}>{order?<><span className="arrange-hint" role="img" aria-label={t('위치 옮기기')} title={t('손잡이를 끌어 원하는 자리에 놓거나, 화살표로 한 칸씩 옮겨요.')}><Move size={18}/></span><div className="arrange-actions"><button type="button" className="icon-btn arrange-cancel" aria-label={t('취소')} title={t('취소')} onClick={()=>{setOrder(null);setDrag(null);}}><X size={18}/></button><button type="button" className="icon-btn arrange-done" aria-label={t('완료')} title={t('완료')} onClick={finishArrange}><Check size={18}/></button></div></>
@@ -55,7 +60,7 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
     <div className="arrange-steps"><button type="button" className="arrange-step" aria-label={t('{title} 앞으로',{title})} disabled={i===0} onClick={()=>setOrder(shift(order,p.id,i-1))}><ArrowLeft size={16}/></button><span className="arrange-title">{title}</span><button type="button" className="arrange-step" aria-label={t('{title} 뒤로',{title})} disabled={i===arranged.length-1} onClick={()=>setOrder(shift(order,p.id,i+1))}><ArrowRight size={16}/></button></div></div>;})
    :pages.map(p=><button key={p.id} className="page-tile sp-tile sp-page" onClick={()=>onEdit(p)}><PageCanvas page={p} mini/><h3>{p.title||t('제목 없는 필렛')}</h3><span>{data.published.some(s=>s.id===p.id)?t('게시한 필렛 · 편집'):t('나만의 초안')}</span></button>)}</div>
   :<div className="empty-state"><Feather size={32}/><h2>{hiddenCount?t('모든 필렛을 숨겼어요'):t('아직 쓴 필렛이 없어요')}</h2><button className="primary" onClick={write}>{t('첫 필렛 쓰기')}</button></div>}
-  {savedOpen&&<Modal title={t('보관한 필렛')} wide onClose={()=>setSavedOpen(false)}>{saved.length?<div className="sp-grid sp-saved">{saved.map(p=><button key={p.id} className="page-tile sp-tile sp-page" onClick={()=>{setSavedOpen(false);setViewer(p);}}><PageCanvas page={p} mini/><h3>{p.title}</h3><span>@{p.authorId}</span></button>)}</div>:<p className="quiet center layout-empty">{t('피드에서 마음에 닿은 필렛을 보관해 보세요.')}</p>}</Modal>}
+  {savedOpen&&<Modal title={t('보관한 필렛')} wide onClose={()=>setSavedOpen(false)}>{saved.length?<div className="sp-grid sp-saved">{saved.map(p=><button key={p.id} className="page-tile sp-tile sp-page" onClick={()=>{setSavedOpen(false);setViewer(p);}}><PageCanvas page={p} mini/><h3>{p.title}</h3><Handle authorId={p.authorId}/></button>)}</div>:<p className="quiet center layout-empty">{t('피드에서 마음에 닿은 필렛을 보관해 보세요.')}</p>}</Modal>}
   {hiddenOpen&&<Modal title={t('숨긴 필렛')} wide onClose={()=>setHiddenOpen(false)}>{hiddenPages.length?<><p className="quiet hidden-note">{t('숨긴 필렛은 책장과 피드에 보이지 않아요.')}</p><div className="sp-grid sp-saved">{hiddenPages.map(p=>{const title=p.title||t('제목 없는 필렛');return <div key={p.id} className="hidden-tile"><button className="page-tile sp-tile sp-page" aria-label={t('{title} 열기',{title})} onClick={()=>{setHiddenOpen(false);onEdit(p);}}><PageCanvas page={p} mini/></button><button type="button" className="icon-btn unhide-btn" aria-label={t('{title} 보이기',{title})} title={t('다시 보이기')} onClick={()=>unhidePage(p.id)}><Eye size={17}/></button></div>;})}</div></>:<p className="quiet center layout-empty">{t('숨긴 필렛이 없어요.')}</p>}</Modal>}
   {viewer&&<PageViewer page={viewer} onClose={()=>setViewer(null)}/>}
   {editing&&<ProfileEditModal withLayout onClose={()=>setEditing(false)}/>}

@@ -191,3 +191,16 @@ img.story-media{background:transparent}
 .forgot-back{display:block;margin:18px auto 0}
 .auth-prompt-intro{margin:-6px 0 4px}.modal .account-group{margin-top:8px}
 .modal .account-group>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.modal .account-tabs{margin-top:0}
+/* 좋아요·댓글·팔로우 */
+.feed-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.social-btn{height:44px;min-width:44px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:22px;background:#fff;box-shadow:0 1px 5px #0002;font-size:13px;font-weight:600}.social-btn span{min-width:.6em}
+.like-btn.on{color:#e0315a}
+.viewer-actions{display:flex;align-items:center;gap:8px}.viewer-actions .social-btn{height:36px;box-shadow:none;border:1px solid var(--line)}
+.sp-stats .follow-stats{display:contents}
+.author-stats{display:flex;justify-content:center;gap:26px;text-align:center}.author-stats .follow-stats{display:contents}.author-stats strong{display:block;font-size:17px;font-weight:700}.author-stats span{display:block;font-size:12px;color:#7a7a72}
+.author-bio{margin:0;text-align:center}
+.follow-btn{min-width:120px;height:38px;padding:0 22px;border-radius:19px;background:#252523;color:#fff;font-weight:600}.follow-btn.on{background:#fff;color:#252523;border:1px solid var(--line)}
+.comments ul{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:14px;max-height:52vh;overflow:auto}
+.comment{display:flex;align-items:flex-start;gap:10px}.comment .author-photo{width:34px;height:34px;border-width:1px;flex-shrink:0}.comment>div{flex:1;min-width:0}.comment strong{font-size:13px}.comment p{margin:2px 0 0;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.comment .icon-btn{color:var(--muted)}
+.comment-form{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:22px;padding:4px 4px 4px 14px}.comment-form input{flex:1;min-width:0;border:0;outline:0;background:none;height:36px}
+@media(max-width:640px){.feed-actions{gap:6px}.feed-overlay .social-btn{height:40px;min-width:40px;padding:0 10px}}

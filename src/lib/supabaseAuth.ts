@@ -1,6 +1,6 @@
 /** Supabase로 구글·애플·이메일 로그인을 처리해요. 설정이 있을 때만 불러와서, 설정이 없으면 앱 크기에 영향을 주지 않아요. */
-import { createClient, type AuthError, type User } from '@supabase/supabase-js';
-import { supabaseConfig } from './authConfig';
+import type { AuthError, User } from '@supabase/supabase-js';
+import { getSupabase } from './supabaseClient';
 import type { AuthAdapter, AuthMode, AuthProviderId, AuthUser } from './auth';
 
 const PENDING = 'throit-auth-pending';
@@ -25,8 +25,7 @@ const home = () => new URL(import.meta.env.BASE_URL || '/', location.href.split(
 export function createSupabaseAuth(): AuthAdapter {
   // 메일 링크(가입 확인)로 들어왔는지 알려고, Supabase가 주소를 지우기 전에 읽어 둬요.
   const cameWithCode = new URLSearchParams(location.search).has('code');
-  // 로그인하고 돌아오면 주소의 ?code=…를 읽어 세션을 만들어요(PKCE). 세션은 이 기기 localStorage에 기억돼요.
-  const sb = createClient(supabaseConfig.url, supabaseConfig.anonKey, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
+  const sb = getSupabase();
   const pending = (): { provider: AuthProviderId; mode: AuthMode } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
   return {
     onChange: cb => {
