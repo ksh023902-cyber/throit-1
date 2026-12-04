@@ -1,4 +1,5 @@
-import { ChevronLeft, Check, Cloud, LogOut, Smartphone, UserRound } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, Check, Cloud, LogOut, Smartphone, Sparkles, UserRound } from 'lucide-react';
+import { SubscribeModal } from '../components/SubscribeModal';
 import { useState, type FormEvent } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
 import { authErrorMessage, deleteAccount, resetPassword, signIn, signInEmail, signOutAccount, signUpEmail, useAuth, type AuthProviderId } from '../lib/auth';
@@ -119,6 +120,7 @@ export function Settings({ onBack, forgotEmail }: { onBack: () => void; forgotEm
   return <section className="content-screen settings-screen">
     <div className="sp-top"><button className="icon-btn" aria-label={t('뒤로')} title={t('뒤로')} onClick={onBack}><ChevronLeft size={22} /></button><h1>{t('설정')}</h1><span /></div>
     <AccountSection initialEmail={email} onForgot={e => { setEmail(e); setForgot(true); window.scrollTo(0, 0); }} />
+    <SubscriptionRow />
     <StorageStatus />
     <fieldset className="settings-group">
       <legend>{t('언어')}</legend>
@@ -161,4 +163,19 @@ export function StorageNotice() {
     </div>
     <div className="account-confirm"><button type="button" className="danger-fill storage-ok" onClick={ok}>{t('확인')}</button></div>
   </Modal>;
+}
+
+/** 구독: 무료면 구독하기(누르면 혜택 창), 구독자면 구독 중. */
+function SubscriptionRow() {
+  const { account, storageMode } = useStore(); const [open, setOpen] = useState(false);
+  if (!account || storageMode === 'checking') return null;
+  return <fieldset className="settings-group">
+    <legend>{t('구독')}</legend>
+    <div className="settings-options">
+      {storageMode === 'cloud'
+        ? <button type="button" disabled className="sub-row on"><span className="sub-row-label"><BadgeCheck size={18} />{t('구독 중')}</span></button>
+        : <button type="button" className="sub-row" onClick={() => setOpen(true)}><span className="sub-row-label"><Sparkles size={18} />{t('구독하기')}</span><ChevronRight size={18} /></button>}
+    </div>
+    {open && <SubscribeModal onClose={() => setOpen(false)} />}
+  </fieldset>;
 }

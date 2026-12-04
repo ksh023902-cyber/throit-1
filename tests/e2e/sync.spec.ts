@@ -78,21 +78,23 @@ test('subscriber: fillets written on one device show up on another device after 
   await computer.close(); await phone.close();
 });
 
-test('profile: subscribe button beside edit opens a short perks window with subscribe and later; subscribers see "subscribed"', async ({ browser }) => {
+test('settings: a subscribe row opens a short perks window with subscribe and later; subscribers see "subscribed"; the profile has no subscribe button', async ({ browser }) => {
   const free = await browser.newContext(); await setup(free, 'free-2', false); const a = await free.newPage();
   await a.goto('/'); await a.getByRole('dialog', { name: '필렛 저장 위치' }).getByRole('button', { name: '확인' }).click();
-  await shelf(a);
-  await a.getByRole('button', { name: '구독하기' }).click();
+  await shelf(a); await expect(a.locator('.sp-actions')).not.toContainText('구독');
+  await a.getByRole('button', { name: '설정 열기' }).click();
+  const group = a.getByRole('group', { name: '구독' });
+  await group.getByRole('button', { name: '구독하기' }).click();
   const d = a.getByRole('dialog', { name: 'throit 구독' });
   await expect(d).toContainText('월 4,900원'); await expect(d.getByRole('listitem')).toHaveCount(3);
-  await a.screenshot({ path: 'test-results/screenshots/subscribe-modal.png' });
   await d.getByRole('button', { name: '다음에 하기' }).click(); await expect(d).toBeHidden();
-  await a.getByRole('button', { name: '구독하기' }).click(); await d.getByRole('button', { name: '구독하기' }).click();
-  await expect(d).toBeHidden(); await expect(a.getByRole('status')).toHaveText('결제는 준비 중이에요.');
+  await group.getByRole('button', { name: '구독하기' }).click(); await d.getByRole('button', { name: '구독하기' }).click();
+  await expect(d).toBeHidden(); await expect(a.locator('.toast')).toHaveText('결제는 준비 중이에요.');
+  await a.locator('.settings-screen').screenshot({ path: 'test-results/screenshots/settings-subscribe.png' });
   await free.close();
   const paid = await browser.newContext(); await setup(paid, 'sub-2', true); const b = await paid.newPage();
   await b.goto('/'); await b.getByRole('dialog', { name: '필렛 저장 위치' }).getByRole('button', { name: '확인' }).click();
-  await shelf(b); await expect(b.locator('.sp-actions')).toContainText('구독 중'); await expect(b.getByRole('button', { name: '구독하기' })).toHaveCount(0);
-  await b.locator('.sp-head').screenshot({ path: 'test-results/screenshots/subscribed.png' });
+  await shelf(b); await b.getByRole('button', { name: '설정 열기' }).click();
+  await expect(b.getByRole('group', { name: '구독' })).toContainText('구독 중'); await expect(b.getByRole('button', { name: '구독하기' })).toHaveCount(0);
   await paid.close();
 });

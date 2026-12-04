@@ -19,7 +19,7 @@ export const en: Record<string, string> = {
   // 저장 위치
   '저장': 'Storage', '필렛 저장 위치': 'Where your fillets are saved', '이 기기에만 저장돼요': 'Saved on this device only', '모든 기기에 동기화돼요': 'Synced across all your devices', '기기를 바꾸거나 브라우저 데이터를 지우면 필렛이 사라질 수 있어요.': 'If you change devices or clear browser data, your fillets may be lost.', '필렛이 서버에 보관되고, 로그인한 컴퓨터·태블릿·휴대폰에서 똑같이 보여요.': 'Your fillets are kept on our server and look the same on every computer, tablet and phone you log in to.', '확인': 'OK',
   // 구독
-  'throit 구독': 'throit subscription', '월 4,900원': '₩4,900 / month', '컴퓨터·아이패드·휴대폰 자동 동기화': 'Auto-sync across computer, iPad and phone', '필렛을 서버에 안전하게 보관': 'Fillets kept safe on our server', '좋아요·댓글': 'Likes & comments', '구독하기': 'Subscribe', '다음에 하기': 'Maybe later', '구독 중': 'Subscribed', '결제는 준비 중이에요.': 'Payments are coming soon.',
+  'throit 구독': 'throit subscription', '월 4,900원': '₩4,900 / month', '컴퓨터·아이패드·휴대폰 자동 동기화': 'Auto-sync across computer, iPad and phone', '필렛을 서버에 안전하게 보관': 'Fillets kept safe on our server', '좋아요·댓글': 'Likes & comments', '구독하기': 'Subscribe', '다음에 하기': 'Maybe later', '구독 중': 'Subscribed', '구독': 'Subscription', '결제는 준비 중이에요.': 'Payments are coming soon.',
   // 작성자 프로필
   '작성자 프로필 사진': 'Author profile photo', '@{handle} 프로필': '@{handle} profile', '올린 필렛 {n}개': '{n} posted fillets', '아직 올린 필렛이 없어요.': 'No posted fillets yet.', '{name} 프로필 보기': 'View {name} profile',
   // 배경 조절
