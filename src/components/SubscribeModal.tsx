@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 export function SubscribeModal({ onClose }: { onClose: () => void }) {
   const { notify } = useStore();
   const subscribe = () => { notify(t('결제는 준비 중이에요.')); onClose(); };
-  return <Modal title={t('throit 구독')} onClose={onClose}>
+  return <Modal title={t('throit 구독')} onClose={onClose} hideTitle>
     <p className="sub-price"><strong>{t('월 4,900원')}</strong></p>
     <ul className="sub-perks">
       <li><MonitorSmartphone size={20} /><span>{t('컴퓨터·아이패드·휴대폰 자동 동기화')}</span></li>
