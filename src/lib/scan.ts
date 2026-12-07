@@ -110,3 +110,19 @@ export function cleanPaper(px: Uint8ClampedArray) {
     px[i * 4 + c] = Math.round(255 * Math.pow(t, 1.08) * .985 + 3);
   }
 }
+/** 3:4 페이지에 object-fit:cover로 깔린 w×h 이미지에서, 페이지 위 (px,py)(0~1)가 가리키는 이미지 속 위치(0~1). */
+export function coverPoint(px: number, py: number, w: number, h: number, boxW = 3, boxH = 4): Pt {
+  const s = Math.max(boxW / w, boxH / h);
+  return [Math.max(0, Math.min(1, ((px - .5) * boxW / s + w / 2) / w)), Math.max(0, Math.min(1, ((py - .5) * boxH / s + h / 2) / h))];
+}
+/** 배경을 지운 이미지(alpha)에서 (u,v)를 누른 곳과 이어진 피사체만 남기는 마스크. 근처에 피사체가 없으면 null. */
+export function subjectMask(alpha: ArrayLike<number>, W: number, H: number, u: number, v: number, reach = .12): Uint8Array | null {
+  const on = (i: number) => alpha[i] > 40; const cx = Math.round(u * (W - 1)), cy = Math.round(v * (H - 1)); const r = Math.max(2, Math.round(reach * Math.max(W, H)));
+  let seed = -1, best = Infinity;
+  for (let y = Math.max(0, cy - r); y <= Math.min(H - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(W - 1, cx + r); x++) { const d = (x - cx) ** 2 + (y - cy) ** 2; if (d < best && d <= r * r && on(y * W + x)) { best = d; seed = y * W + x; } }
+  if (seed < 0) return null;
+  const mask = new Uint8Array(W * H), stack = [seed]; mask[seed] = 1;
+  while (stack.length) { const i = stack.pop()!; const x = i % W, y = (i - x) / W;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (!mask[j] && on(j)) { mask[j] = 1; stack.push(j); } } }
+  return mask;
+}

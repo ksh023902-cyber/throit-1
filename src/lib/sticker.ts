@@ -1,6 +1,7 @@
 import { t } from './i18n';
-// IMG.LY runs inference locally. Only model/runtime assets are downloaded.
-export async function cutoutSticker(file: File, progress: (message: string) => void): Promise<File> {
+import { subjectMask } from './scan';
+/** 배경을 지운 캔버스를 돌려줘요. IMG.LY가 이 기기 안에서 처리해요. */
+async function removeBg(file: File, progress: (message: string) => void): Promise<HTMLCanvasElement> {
  if (!file.type.startsWith('image/')) throw new Error(t('이미지 파일을 선택해주세요.'));
  if (file.size > 20 * 1024 * 1024) throw new Error(t('20MB 이하의 파일을 선택해주세요.'));
  progress(t('이미지 준비 중…'));
@@ -16,6 +17,19 @@ export async function cutoutSticker(file: File, progress: (message: string) => v
   progress(key.startsWith('fetch:') && current < total ? t('배경 제거 모델 준비 중…') : t('배경 제거 중…'));
  }});
  const foreground = await createImageBitmap(result); canvas.width=foreground.width;canvas.height=foreground.height;ctx.drawImage(foreground,0,0);foreground.close();
+ return canvas;
+}
+export async function cutoutSticker(file: File, progress: (message: string) => void): Promise<File> {
+ const cropped=trimTransparent(await removeBg(file,progress),8);
+ if(!cropped) throw new Error(t('피사체를 찾지 못했어요. 다른 이미지를 선택해주세요.'));
+ return new File([await png(cropped)],'sticker.png',{type:'image/png'});
+}
+/** 이미지에서 (u,v)(0~1)를 꾹 누른 피사체만 떼어 스티커로 만들어요. 근처에 피사체가 없으면 가장 큰 피사체 전체를 써요. */
+export async function liftSticker(file: File, u: number, v: number, progress: (message: string) => void = () => {}): Promise<File> {
+ const canvas=await removeBg(file,progress);const ctx=canvas.getContext('2d')!;const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+ const alpha=new Uint8Array(canvas.width*canvas.height);for(let i=0;i<alpha.length;i++)alpha[i]=img.data[i*4+3];
+ const mask=subjectMask(alpha,canvas.width,canvas.height,u,v);
+ if(mask){for(let i=0;i<alpha.length;i++)if(!mask[i])img.data[i*4+3]=0;ctx.putImageData(img,0,0);}
  const cropped=trimTransparent(canvas,8);
  if(!cropped) throw new Error(t('피사체를 찾지 못했어요. 다른 이미지를 선택해주세요.'));
  return new File([await png(cropped)],'sticker.png',{type:'image/png'});

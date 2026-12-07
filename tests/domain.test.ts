@@ -69,3 +69,10 @@ test('scanner finds a tilted sheet of paper on a dark desk and flattens it',()=>
  const out=warpPaper({data,width:W,height:H},q!,60,80);let dark=0;for(let i=0;i<60*80;i++)if(out[i*4]<120)dark++;assert.ok(dark<60*80*.2);assert.ok(out[(40*60+30)*4]>200);
  const plain=new Uint8ClampedArray(400).fill(0).map((_,i)=>[235,230,218,255][i%4]);cleanPaper(plain);assert.ok(plain[0]>240&&plain[2]>240);const flat=new Uint8ClampedArray(W*H*4).fill(128);assert.equal(detectPaper({data:flat,width:W,height:H}),null);
 });
+import { coverPoint, subjectMask } from '../src/lib/scan.ts';
+test('long-press lift keeps only the subject under the finger, mapped through the page crop',()=>{
+ assert.deepEqual(coverPoint(.5,.5,300,400),[.5,.5]);const [u]=coverPoint(0,.5,800,400);assert.ok(Math.abs(u-.3125)<1e-9);
+ const W=40,H=20,a=new Uint8Array(W*H);for(let y=5;y<15;y++){for(let x=3;x<12;x++)a[y*W+x]=255;for(let x=25;x<36;x++)a[y*W+x]=255;}
+ const m=subjectMask(a,W,H,30/39,10/19)!;assert.equal(m[10*W+30],1);assert.equal(m[10*W+5],0);assert.equal([...m].filter(Boolean).length,110);
+ assert.ok(subjectMask(a,W,H,30/39,10/19)![10*W+26]);assert.equal(subjectMask(a,W,H,18/39,1/19,.05),null);
+});
