@@ -137,3 +137,20 @@ export function dilate(mask: Uint8Array, W: number, H: number, r: number): Uint8
   for (let k = 0; k < r; k++) { const next = new Uint8Array(cur); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (cur[i]) continue; if ((x > 0 && cur[i - 1]) || (x < W - 1 && cur[i + 1]) || (y > 0 && cur[i - W]) || (y < H - 1 && cur[i + W])) next[i] = 1; } cur = next; }
   return cur;
 }
+/** 배경 제거를 기다리는 동안 보여줄 대략의 테두리. 종이색과 다른 부분 중 (u,v)와 이어진 덩어리를 찾아, 가운데에서 빛살을 쏴 만든 다각형(0~1)을 돌려줘요. */
+export function roughOutline(img: Rgba, u: number, v: number, rays = 72): Pt[] | null {
+  const { width: W, height: H, data } = img; const n = W * H; if (n < 64) return null;
+  const ch = [0, 1, 2].map(c => { const h = new Array(256).fill(0); for (let i = 0; i < n; i++) h[data[i * 4 + c]]++; let k = 0; for (let i = 0; i < 256; i++) { k += h[i]; if (k >= n / 2) return i; } return 255; });
+  const dist = new Float32Array(n); for (let i = 0; i < n; i++) dist[i] = Math.abs(data[i * 4] - ch[0]) + Math.abs(data[i * 4 + 1] - ch[1]) + Math.abs(data[i * 4 + 2] - ch[2]);
+  let on = new Uint8Array(n); for (let i = 0; i < n; i++) on[i] = dist[i] > 60 ? 1 : 0;
+  on = dilate(on, W, H, 2) as Uint8Array<ArrayBuffer>;
+  const mask = subjectMask(on.map(x => x * 255), W, H, u, v, .1); if (!mask) return null;
+  let cx = 0, cy = 0, cnt = 0; for (let i = 0; i < n; i++) if (mask[i]) { const x = i % W; cx += x; cy += (i - x) / W; cnt++; }
+  if (cnt < 12 || cnt > n * .8) return null; cx /= cnt; cy /= cnt;
+  const R = Math.hypot(W, H); const pts: Pt[] = [];
+  for (let k = 0; k < rays; k++) { const a = k / rays * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); let far = 0;
+    for (let r = 0; r < R; r += .75) { const x = Math.round(cx + dx * r), y = Math.round(cy + dy * r); if (x < 0 || y < 0 || x >= W || y >= H) break; if (mask[y * W + x]) far = r; }
+    pts.push([cx + dx * far, cy + dy * far]); }
+  const smooth = pts.map((_, i) => { const a = pts[(i + rays - 1) % rays], b = pts[i], c = pts[(i + 1) % rays]; return [(a[0] + 2 * b[0] + c[0]) / 4 / (W - 1), (a[1] + 2 * b[1] + c[1]) / 4 / (H - 1)] as Pt; });
+  return smooth;
+}

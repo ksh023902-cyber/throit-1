@@ -76,3 +76,9 @@ test('long-press lift keeps only the subject under the finger, mapped through th
  const m=subjectMask(a,W,H,30/39,10/19)!;assert.equal(m[10*W+30],1);assert.equal(m[10*W+5],0);assert.equal([...m].filter(Boolean).length,110);
  assert.ok(subjectMask(a,W,H,30/39,10/19)![10*W+26]);assert.equal(subjectMask(a,W,H,18/39,1/19,.05),null);
 });
+import { roughOutline } from '../src/lib/scan.ts';
+test('while lifting, a rough outline hugs the pressed drawing and not the rest of the paper',()=>{
+ const W=80,H=80,d=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++){const x=i%W,y=(i-x)/W;const disc=(x-25)**2+(y-30)**2<100,box=x>50&&x<70&&y>50&&y<70;const c=disc?[200,40,40]:box?[40,40,200]:[245,242,235];d.set([...c,255],i*4);}
+ const o=roughOutline({data:d,width:W,height:H},25/79,30/79)!;assert.ok(o.length>20);const xs=o.map(p=>p[0]*79),ys=o.map(p=>p[1]*79);
+ assert.ok(Math.min(...xs)>10&&Math.max(...xs)<40&&Math.min(...ys)>15&&Math.max(...ys)<45);
+});
