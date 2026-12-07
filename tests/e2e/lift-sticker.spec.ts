@@ -11,7 +11,7 @@ test('long-press a subject on the imported page image to lift it into a sticker'
  const canvas=page.getByTestId('editor-canvas');await expect(canvas.locator('img.paper-background')).toBeVisible();const before=await canvas.locator('.image-sticker img').count();
  const box=(await canvas.boundingBox())!;const at={x:box.x+box.width*(150/600),y:box.y+box.height*(250/800)};
  await page.mouse.move(at.x,at.y);await page.mouse.down();await page.waitForTimeout(200);await page.mouse.up();await page.waitForTimeout(700);await expect(canvas.locator('.image-sticker img')).toHaveCount(before);
- await page.mouse.down();await page.waitForTimeout(700);await page.mouse.up();
+ await page.mouse.down();await expect(page.getByTestId('lift-glow')).toBeVisible();await page.waitForTimeout(450);await page.screenshot({path:'/tmp/shots/glow.png'});await page.mouse.up();await expect(page.getByTestId('lift-glow')).toHaveCount(0);await expect(page.locator('.lift-ring')).toHaveCount(0);
  const stickers=canvas.locator('.image-sticker img');await expect(stickers).toHaveCount(before+1);await expect(page.getByTestId('lift-ring')).toHaveCount(0);
  const size=await stickers.last().evaluate(async(img:HTMLImageElement)=>{await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d')!;x.drawImage(img,0,0);let blue=0;const d=x.getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length;i+=4)if(d[i+3]>100&&d[i+2]>d[i]+40)blue++;return {w:img.naturalWidth,h:img.naturalHeight,blue};});
  expect(size.blue).toBe(0);expect(size.w/size.h).toBeGreaterThan(.8);expect(size.w/size.h).toBeLessThan(1.25);
