@@ -1,5 +1,8 @@
 import { t } from './i18n';
 import { dilate, subjectMask } from './scan';
+/** IMG.LY는 ONNX 런타임 스크립트를 blob: 주소로 불러오는데, iPhone Safari는 blob: 모듈을 못 불러와요("Importing a module script failed").
+ * 그래서 런타임 경로를 비워 둔 채로 고정해, 앱에 함께 들어 있는 런타임과 같은 사이트의 wasm을 쓰게 해요. */
+export async function useBundledOrt(){type Ort={env:{wasm:object}};const m=await import('onnxruntime-web') as Ort&{default?:Ort};const ort=m.default??m;const env=ort.env.wasm;if(!Object.getOwnPropertyDescriptor(env,'wasmPaths')?.set)Object.defineProperty(env,'wasmPaths',{get:()=>undefined,set:()=>{},configurable:true});return ort;}
 /** 배경을 지운 캔버스를 돌려줘요. IMG.LY가 이 기기 안에서 처리해요. */
 async function removeBg(file: File, progress: (message: string) => void, keep?: (orig: HTMLCanvasElement) => void): Promise<HTMLCanvasElement> {
  if (!file.type.startsWith('image/')) throw new Error(t('이미지 파일을 선택해주세요.'));
@@ -12,6 +15,7 @@ async function removeBg(file: File, progress: (message: string) => void, keep?: 
  const ctx = canvas.getContext('2d')!; ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
  const input = await png(canvas);
  if (keep) { const o = document.createElement('canvas'); o.width = canvas.width; o.height = canvas.height; o.getContext('2d')!.drawImage(canvas, 0, 0); keep(o); }
+ await useBundledOrt();
  const { removeBackground } = await import('@imgly/background-removal');
  progress(t('배경 제거 중…'));
  const result = await removeBackground(input, {model:'isnet_quint8',device:'cpu',proxyToWorker:true,output:{format:'image/png'},progress:(key,current,total)=>{
