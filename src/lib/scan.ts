@@ -126,3 +126,14 @@ export function subjectMask(alpha: ArrayLike<number>, W: number, H: number, u: n
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (!mask[j] && on(j)) { mask[j] = 1; stack.push(j); } } }
   return mask;
 }
+/** coverPoint의 반대: 이미지 속 위치(0~1)가 3:4 페이지 위 어디(0~1)인지. */
+export function pagePoint(u: number, v: number, w: number, h: number, boxW = 3, boxH = 4): Pt {
+  const s = Math.max(boxW / w, boxH / h);
+  return [((u * w - w / 2) * s / boxW) + .5, ((v * h - h / 2) * s / boxH) + .5];
+}
+/** 마스크를 r픽셀만큼 넓혀요. */
+export function dilate(mask: Uint8Array, W: number, H: number, r: number): Uint8Array {
+  let cur = mask;
+  for (let k = 0; k < r; k++) { const next = new Uint8Array(cur); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (cur[i]) continue; if ((x > 0 && cur[i - 1]) || (x < W - 1 && cur[i + 1]) || (y > 0 && cur[i - W]) || (y < H - 1 && cur[i + W])) next[i] = 1; } cur = next; }
+  return cur;
+}

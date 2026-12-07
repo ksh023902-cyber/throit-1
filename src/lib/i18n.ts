@@ -51,7 +51,7 @@ export const en: Record<string, string> = {
   '추천 필렛 목록': 'Recommended fillets', '보관 취소': 'Unsave', '마음에 닿았다면, 보관': 'If it touched you, save it', '이전 필렛': 'Previous fillet', '다음 필렛': 'Next fillet', '아직 올라온 필렛이 없어요.': 'No fillets posted yet.', '피드로': 'To feed', '검색': 'Search', '제목, 태그, 본문 검색': 'Search titles, tags and text', '제목, 태그, 마음에 남은 문장': 'Title, tag, a line that stayed with you', '검색어 지우기': 'Clear search', '기록 {n}개': '{n} entries', '관련도순': 'By relevance', '검색 결과 없음': 'No results',
   // 좋아요·댓글·팔로우
   '좋아요 ({n})': 'Like ({n})', '좋아요 취소 ({n})': 'Unlike ({n})', '댓글 보기 ({n})': 'View comments ({n})', '댓글': 'Comments', '댓글 지우기': 'Delete comment', '댓글을 불러오지 못했어요.': 'Couldn’t load comments.', '댓글 쓰기': 'Write a comment', '댓글 달기': 'Add a comment', '댓글 올리기': 'Post comment', '팔로워': 'Followers', '팔로잉': 'Following', '팔로우': 'Follow', '지금은 반영하지 못했어요. 잠시 후 다시 시도해주세요.': 'Couldn’t save that right now. Please try again shortly.',
-  '종이 스캔': 'Scan paper', '찍은 사진': 'Captured photo', '모서리 {n}': 'Corner {n}', '다시 찍기': 'Retake', '펴는 중…': 'Flattening…', '넣기': 'Add', '스캔할 사진': 'Photo to scan',
+  '종이 스캔': 'Scan paper', '찍은 사진': 'Captured photo', '모서리 {n}': 'Corner {n}', '다시 찍기': 'Retake', '펴는 중…': 'Flattening…', '넣기': 'Add', '스캔할 사진': 'Photo to scan', '스티커 취소': 'Undo sticker',
 };
 
 function stored(): Lang { try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ko'; } catch { return 'ko'; } }
