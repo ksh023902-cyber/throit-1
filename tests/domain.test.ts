@@ -60,3 +60,12 @@ test('eraser cuts only the part it passes over, splitting a stroke in two and le
  const out=eraseStrokes([line,far],[[50,45],[50,55]],2.5,id);assert.equal(out.length,3);assert.equal(out[2],far);const [left,right]=out;assert.ok(left.points.at(-1)![0]<48&&left.points.at(-1)![0]>46);assert.ok(right.points[0][0]>52&&right.points[0][0]<54);
  assert.deepEqual(eraseStrokes([line],[[10,50],[90,50]],2.5,id),[]);assert.equal(eraseStrokes([line],[[50,80]],2.5,id)[0],line);
  const wide=eraseStrokes([{...line,widths:[1,1]}],[[50,50]],eraserSizes.at(-1)!.radius,id);assert.equal(wide.length,2);assert.equal(wide[0].widths!.length,wide[0].points.length);assert.ok(wide[1].points[0][0]-wide[0].points.at(-1)![0]>17);});
+import { cleanPaper, detectPaper, warpPaper, type Quad } from '../src/lib/scan.ts';
+test('scanner finds a tilted sheet of paper on a dark desk and flattens it',()=>{
+ const W=200,H=160,data=new Uint8ClampedArray(W*H*4),paper:Quad=[[.22,.15],[.8,.2],[.75,.88],[.15,.8]];
+ const inside=(x:number,y:number)=>paper.every((a,i)=>{const b=paper[(i+1)%4];return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])>=0;});
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=(y*W+x)*4,on=inside(x/(W-1),y/(H-1)),v=on?(x%17===0?90:225):45+(x*y)%20;data[o]=v;data[o+1]=v-(on?6:0);data[o+2]=v-(on?14:0);data[o+3]=255;}
+ const q=detectPaper({data,width:W,height:H});assert.ok(q);q!.forEach((p,i)=>{assert.ok(Math.abs(p[0]-paper[i][0])<.03&&Math.abs(p[1]-paper[i][1])<.03,`corner ${i}: ${p}`);});
+ const out=warpPaper({data,width:W,height:H},q!,60,80);let dark=0;for(let i=0;i<60*80;i++)if(out[i*4]<120)dark++;assert.ok(dark<60*80*.2);assert.ok(out[(40*60+30)*4]>200);
+ const plain=new Uint8ClampedArray(400).fill(0).map((_,i)=>[235,230,218,255][i%4]);cleanPaper(plain);assert.ok(plain[0]>240&&plain[2]>240);const flat=new Uint8ClampedArray(W*H*4).fill(128);assert.equal(detectPaper({data:flat,width:W,height:H}),null);
+});
