@@ -181,13 +181,14 @@ test('saved tags personalize the next visit and profile edits persist', async ({
   await expect(page.getByAltText('내 프로필 사진')).toHaveJSProperty('complete', true);
 });
 
-test('the editor offers only pen and sticker tools', async ({ page }) => {
+test('the editor offers pen, text and sticker tools', async ({ page }) => {
   await page.goto('/');
   await startPage(page);
   const tools = page.getByRole('toolbar', { name: '편집 도구' });
   await expect(tools.getByRole('button', { name: '펜', exact: true })).toBeVisible();
   await expect(tools.getByRole('button', { name: '스티커', exact: true })).toBeVisible();
-  for (const gone of ['글쓰기', '배경', '배치']) await expect(tools.getByRole('button', { name: gone, exact: true })).toHaveCount(0);
+  await expect(tools.getByRole('button', { name: '글쓰기', exact: true })).toBeVisible();
+  for (const gone of ['배경', '배치']) await expect(tools.getByRole('button', { name: gone, exact: true })).toHaveCount(0);
   await expect(page.getByLabel('배경 이미지 파일', { exact: true })).toHaveCount(0);
 });
 
