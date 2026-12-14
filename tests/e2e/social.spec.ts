@@ -25,7 +25,7 @@ const mockSocial = (signedIn: boolean) => {
     savePost: async (me: string, p: any, hidden: boolean) => { w.__calls.push(['post', me, p.title, hidden]); },
   };
 };
-const slide = (page: Page) => page.locator('.feed-slide').first();
+const slide = (page: Page) => page.locator('.feed-pin').first();
 
 test('logged out: liking, commenting or following opens the log-in window', async ({ page }) => {
   await page.addInitScript(mockSocial, false);

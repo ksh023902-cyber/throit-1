@@ -69,7 +69,7 @@ test('the throit logo is just the word, with no small picture beside it',async({
 test('the line above the bottom menu is 3px',async({page})=>{await page.goto('/');expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.bottom-nav')!).borderTopWidth)).toBe('3px');});
 test('the screen above the bottom menu is black, and like/comment/save show white line icons with no button background',async({page})=>{await page.goto('/');
  expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.app-shell')!).backgroundColor)).toBe('rgb(0, 0, 0)');
- const btns=page.locator('.feed-slide').first().locator('.social-btn, .save-button');await expect(btns.first()).toBeVisible();
+ const btns=page.locator('.feed-pin').first().locator('.social-btn, .save-button');await expect(btns.first()).toBeVisible();
  const looks=await btns.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.color,s.borderTopWidth];}));
  expect(looks.length).toBeGreaterThanOrEqual(3);for(const [bg,color] of looks){expect(bg).toBe('rgba(0, 0, 0, 0)');expect(color).toBe('rgb(255, 255, 255)');}});
 test('the profile column has no saved icon under following, and the icons above the grid have no outline',async({page})=>{await page.goto('/');await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();

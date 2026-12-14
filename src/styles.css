@@ -281,3 +281,20 @@ html,body,.app-shell{background:#000;color:var(--ink)}
 .lift-trace{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #6fbfff) drop-shadow(0 0 1px #0006)}.lift-trace polygon{fill:none;stroke:#fff;stroke-linejoin:round;stroke-linecap:round}.trace-draw{stroke-width:.55;stroke-dasharray:100 100;stroke-dashoffset:100;animation:trace-draw 1.4s cubic-bezier(.45,0,.2,1) forwards,trace-breathe 1.6s 1.4s ease-in-out infinite}.trace-run{stroke-width:.9;stroke-dasharray:12 88;opacity:0;animation:trace-run 1.3s 1.2s linear infinite}@keyframes trace-draw{to{stroke-dashoffset:0}}@keyframes trace-breathe{0%,100%{opacity:1}50%{opacity:.55}}@keyframes trace-run{0%{stroke-dashoffset:100;opacity:1}100%{stroke-dashoffset:0;opacity:1}}
 @media(prefers-reduced-motion:reduce){.trace-draw{animation:none;stroke-dashoffset:0}.trace-run{display:none}}
 .font-option.active{background:#000;color:#fff;border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
+.feed-grid{display:flex;gap:10px;align-items:flex-start;padding:6px 0 calc(90px + env(safe-area-inset-bottom))}
+.feed-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.feed-pin{min-width:0}
+.feed-pin>.paper{width:100%;height:auto;max-height:none;border-radius:12px;box-shadow:none;border:0;cursor:zoom-in}
+.feed-pin>.paper:after{box-shadow:none}
+.pin-meta{padding:7px 2px 0;display:flex;flex-direction:column;gap:2px;color:#fff}
+.pin-meta .feed-author{gap:7px;color:#fff;min-width:0;max-width:100%}
+.pin-meta .feed-author .avatar,.pin-meta .feed-author img{width:22px;height:22px;flex-shrink:0}
+.pin-meta .feed-author strong{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pin-meta .feed-actions{display:flex;align-items:center;gap:0;margin-left:-8px}
+.pin-meta .social-btn,.pin-meta .save-button{height:32px;min-width:32px;padding:0 6px;gap:3px;margin:0;background:transparent!important;box-shadow:none;border:0;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;border-radius:16px}
+.pin-meta .social-btn svg{width:18px;height:18px}
+.pin-meta .save-button{margin-left:auto}
+@media(min-width:720px){.feed-grid{gap:16px}.feed-col{gap:22px}.pin-meta .feed-author strong{font-size:13px}}
+.pin-crop{position:relative;overflow:hidden;border-radius:12px;width:100%}
+.pin-crop>.paper{position:absolute;top:0;left:0;width:100%;height:auto;max-height:none;max-width:none;border-radius:0;box-shadow:none;border:0;cursor:zoom-in}
+.pin-crop>.paper:after{box-shadow:none}

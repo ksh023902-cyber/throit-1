@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('on a phone, an opened fillet fills the screen, and sticker stories only open after the page is opened', async ({ page }) => {
   await page.goto('/');
-  const slide = page.locator('.feed-slide').first();
+  const slide = page.locator('.feed-pin').first();
   await expect(slide.locator('.paper-element.linked')).toHaveCount(0);
   await slide.locator('.paper-element.sticker').first().click();
   const v = page.getByRole('dialog', { name: '엔딩 크레딧이 끝날 때까지' });

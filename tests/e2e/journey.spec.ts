@@ -59,7 +59,7 @@ test('write → publish → search → save → reload → bookshelf → reopen'
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'throit 피드 홈' })).toBeVisible();
-  await expect(page.locator('.feed-slide').first()).toBeVisible();
+  await expect(page.locator('.feed-pin').first()).toBeVisible();
 
   await startPage(page);
   await drawStroke(page);
@@ -159,14 +159,14 @@ test('pen, undo, drag, text sticker attachment and reload', async ({ page }) => 
 
 test('saved tags personalize the next visit and profile edits persist', async ({ page }) => {
   await page.goto('/');
-  const first = page.locator('.feed-slide').first();
+  const first = page.locator('.feed-pin').first();
   await expect(first).toContainText('@midnight.reel');
   await first.getByRole('button', { name: '마음에 닿았다면, 보관' }).click();
   await expect(page.getByRole('status')).toContainText('보관');
   await page.reload();
   // 영화 리뷰 '엔딩 크레딧이 끝날 때까지'를 보관하면 태그(밤, OST)가 가장 많이 겹치는 '새벽 2시의 플레이리스트'(@side.b.tape)가 맨 앞에 옵니다.
-  await expect(page.locator('.feed-slide').first()).toContainText('@side.b.tape');
-  await expect(page.locator('.feed-slide').first()).toContainText('잠이 안 와서 만든 새벽 플레이리스트.');
+  await expect(page.locator('.feed-pin').first()).toContainText('@side.b.tape');
+  await expect(page.locator('.feed-pin').first()).toContainText('잠이 안 와서 만든 새벽 플레이리스트.');
 
   await nav(page).getByRole('button', { name: '책장', exact: true }).click();
   await page.getByRole('button', { name: '프로필 편집' }).click();
@@ -246,7 +246,7 @@ test('photo and playable video sticker attachments persist after refresh', async
 
 test('mobile and desktop layout have no horizontal overflow', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.feed-slide').first()).toBeVisible();
+  await expect(page.locator('.feed-pin').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/screenshots/throit-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await nav(page).getByRole('button', { name: '책장', exact: true }).click();
