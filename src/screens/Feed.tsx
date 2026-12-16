@@ -5,6 +5,7 @@ import { useStore } from '../lib/store';
 import { recommendPages } from '../lib/domain';
 import type { DiaryPage } from '../types';
 import { PageCanvas } from '../components/PageCanvas';
+import { sizeOf } from '../lib/pageSize';
 import { AuthorProfile, AuthorAvatar } from '../components/AuthorProfile';
 import { PageViewer } from '../components/PageViewer';
 import { CommentButton, CommentsSheet, LikeButton } from '../components/Social';
@@ -15,11 +16,11 @@ function AuthorChip({authorId,onOpen}:{authorId:string;onOpen:()=>void}){const a
 const colsFor=(w:number)=>w>=1400?5:w>=1080?4:w>=720?3:2;
 /** 핀마다 보이는 높이를 조금씩 달리해요(위쪽부터 보여요). 같은 필렛은 늘 같은 높이예요. */
 const RATIOS=['3/4','3/4','1/1','6/7','3/4','5/6'];
-const pinRatio=(id:string)=>RATIOS[[...id].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%RATIOS.length];
+const pinRatio=(p:DiaryPage)=>{if(p.size){const z=sizeOf(p);return `${z.w}/${z.h}`;}return RATIOS[[...p.id].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%RATIOS.length];};
 function useColumns(){const [n,setN]=useState(()=>colsFor(window.innerWidth));useEffect(()=>{const on=()=>setN(colsFor(window.innerWidth));addEventListener('resize',on);return()=>removeEventListener('resize',on);},[]);return n;}
 export function Feed(){const {data,toggleSaved}=useStore();const [visitSaved]=useState(()=>data.savedIds);const all=useAllPublished();const auth=useAuth();const pages=useMemo(()=>recommendPages(all.filter(p=>!data.hiddenIds?.includes(p.id)),visitSaved),[all,data.hiddenIds,visitSaved]);useEffect(()=>{void refreshFeed();},[]);const ids=pages.map(p=>p.id).join();useEffect(()=>{if(ids)void loadStats(ids.split(','));},[ids,auth.user?.uid]);const [comments,setComments]=useState<string|null>(null);const [viewer,setViewer]=useState<DiaryPage|null>(null);const [author,setAuthor]=useState<string|null>(null);
- const cols=useColumns();const columns=useMemo(()=>{const c:DiaryPage[][]=Array.from({length:cols},()=>[]);const h=Array(cols).fill(0);pages.forEach(p=>{const i=h.indexOf(Math.min(...h));c[i].push(p);const [a,b]=pinRatio(p.id).split('/').map(Number);h[i]+=b/a+.25;});return c;},[pages,cols]);
- const pin=(p:DiaryPage)=>{const saved=data.savedIds.includes(p.id);return <article className="feed-pin" key={p.id}><div className="pin-crop" style={{aspectRatio:pinRatio(p.id)}}><PageCanvas page={p} mini onOpen={()=>setViewer(p)}/></div><div className="pin-meta"><AuthorChip authorId={p.authorId} onOpen={()=>setAuthor(p.authorId)}/><div className="feed-actions"><LikeButton postId={p.id}/><CommentButton postId={p.id} onOpen={()=>setComments(p.id)}/><button className={`save-button ${saved?'saved':''}`} aria-label={saved?t('보관 취소'):t('마음에 닿았다면, 보관')} aria-pressed={saved} onClick={()=>toggleSaved(p.id)}>{saved?<BookmarkCheck size={18}/>:<Bookmark size={18}/>}</button></div></div></article>;};
+ const cols=useColumns();const columns=useMemo(()=>{const c:DiaryPage[][]=Array.from({length:cols},()=>[]);const h=Array(cols).fill(0);pages.forEach(p=>{const i=h.indexOf(Math.min(...h));c[i].push(p);const [a,b]=pinRatio(p).split('/').map(Number);h[i]+=b/a+.25;});return c;},[pages,cols]);
+ const pin=(p:DiaryPage)=>{const saved=data.savedIds.includes(p.id);return <article className="feed-pin" key={p.id}><div className="pin-crop" style={{aspectRatio:pinRatio(p)}}><PageCanvas page={p} mini onOpen={()=>setViewer(p)}/></div><div className="pin-meta"><AuthorChip authorId={p.authorId} onOpen={()=>setAuthor(p.authorId)}/><div className="feed-actions"><LikeButton postId={p.id}/><CommentButton postId={p.id} onOpen={()=>setComments(p.id)}/><button className={`save-button ${saved?'saved':''}`} aria-label={saved?t('보관 취소'):t('마음에 닿았다면, 보관')} aria-pressed={saved} onClick={()=>toggleSaved(p.id)}>{saved?<BookmarkCheck size={18}/>:<Bookmark size={18}/>}</button></div></div></article>;};
  return <section className="feed-screen">
  <div className="feed-grid" aria-label={t('추천 필렛 목록')}>{columns.map((c,i)=><div className="feed-col" key={i}>{c.map(pin)}</div>)}</div>{!pages.length&&<div className="empty-state"><h2>{t('아직 올라온 필렛이 없어요.')}</h2></div>}{author&&<AuthorProfile authorId={author} onClose={()=>setAuthor(null)}/>}{viewer&&<PageViewer page={viewer} onClose={()=>setViewer(null)}/>}{comments&&<CommentsSheet postId={comments} onClose={()=>setComments(null)}/>}</section>;
 }

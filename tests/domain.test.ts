@@ -82,3 +82,5 @@ test('while lifting, a rough outline hugs the pressed drawing and not the rest o
  const o=roughOutline({data:d,width:W,height:H},25/79,30/79)!;assert.ok(o.length>20);const xs=o.map(p=>p[0]*79),ys=o.map(p=>p[1]*79);
  assert.ok(Math.min(...xs)>10&&Math.max(...xs)<40&&Math.min(...ys)>15&&Math.max(...ys)<45);
 });
+import { heightRatio, resizePage } from '../src/lib/pageSize.ts';
+test('page size: unset pages are 3:4, and resizing keeps things where they were on screen',()=>{const p={...newPage('my-diary','me'),elements:[{id:'a',kind:'text' as const,x:10,y:60,width:40,rotation:0}],strokes:[{id:'s',points:[[5,30],[20,90]] as [number,number][],color:'#000',size:1}]};assert.equal(heightRatio(p),4/3);const sq=resizePage(p,'1:1');assert.equal(sq.size,'1:1');assert.equal(sq.elements[0].y,80);assert.equal(sq.elements[0].x,10);assert.deepEqual(sq.strokes[0].points,[[5,40],[20,120]]);const back=resizePage(sq,'3:4');assert.equal(back.elements[0].y,60);assert.deepEqual(back.strokes[0].points,[[5,30],[20,90]]);});
