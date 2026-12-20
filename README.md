@@ -42,6 +42,7 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 - `src/screens/Settings.tsx`: 설정 화면(책장의 톱니바퀴). 계정(구글·애플·이메일 로그인·회원가입, 비밀번호 찾기, 로그아웃, 탈퇴)과 한국어·English 언어 전환
 - `src/lib/auth.ts`, `src/lib/supabaseAuth.ts`, `src/lib/authConfig.ts`: 구글·애플·이메일 로그인과 회원가입(비밀번호 찾기 포함). Supabase Auth를 쓰고, 설정값이 없으면 로그인 버튼이 ‘아직 연결되지 않음’ 상태로 보이고 Supabase 코드는 불러오지 않습니다
 - `src/lib/i18n.ts`: 화면 글 번역. 한국어 문장을 열쇠로 영어 사전에서 찾고, 고른 언어는 `localStorage`의 `throit-language`에 저장합니다. 새 한국어 문구를 넣으면 `t('...')`로 감싸고 영어 번역을 추가하세요(`npm test`가 빠진 번역을 잡습니다). 샘플 필렛 내용과 사용자가 쓴 글은 번역하지 않습니다.
+- `src/lib/translate.ts`: 피드 자동 번역. 다른 사람이 쓴 필렛(제목·태그·글 조각·사진 설명·스티커 속 이야기)과 댓글을 보는 사람의 언어(브라우저 언어가 한국어·영어가 아니면 그 언어, 아니면 앱 언어)로 바꿔 보여 줘요. 기기에 Chrome 내장 AI 번역 모델이 있으면 그걸 쓰고, 없으면 Google 번역을 써요. 원래 필렛은 바뀌지 않고, 문자 버튼으로 원문과 번역을 오가요. 한글처럼 글자만 봐도 같은 언어인 글은 번역 요청을 보내지 않아요.
 - `src/lib/storage.ts`: IndexedDB 상태와 미디어 Blob 저장
 - `src/lib/store.tsx`: 저장 큐, 오류 표시, 저장 재시도
 

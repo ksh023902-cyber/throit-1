@@ -1,0 +1,16 @@
+import { test, expect } from '@playwright/test';
+test('feed translates posts written in another language, and the toggle shows the original again',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>localStorage.setItem('throit-language','en'));
+ let calls=0;await page.route(/translate\.googleapis\.com/,r=>{calls++;const q=new URL(r.request().url()).searchParams.get('q')||'';r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify([[[q.split('\n⁂\n').map(x=>`EN:${x}`).join('\n⁂\n'),q]],null,'ko'])});});
+ await page.goto('/');
+ const pin=page.locator('.feed-pin').filter({hasText:'엔딩 크레딧까지 앉아 있었다'});
+ await expect(pin.getByText('EN:엔딩 크레딧까지 앉아 있었다')).toBeVisible();expect(calls).toBeGreaterThan(0);
+ await pin.getByRole('button',{name:'Show original'}).click();
+ await expect(pin.getByText('엔딩 크레딧까지 앉아 있었다',{exact:true})).toBeVisible();await expect(pin.getByRole('button',{name:'Show translation'})).toBeVisible();
+ await pin.getByRole('button',{name:'Show translation'}).click();await expect(pin.getByText('EN:엔딩 크레딧까지 앉아 있었다')).toBeVisible();
+ await pin.locator('.paper').click();const viewer=page.getByRole('dialog');await expect(viewer.getByRole('heading',{level:2}).filter({hasText:'EN:'})).toBeVisible();
+ await viewer.getByRole('button',{name:'Show original'}).click();await expect(viewer.getByRole('heading',{level:2}).filter({hasText:'EN:'})).toHaveCount(0);
+ expect(errors).toEqual([]);});
+test('Korean posts are not sent for translation when the app is in Korean',async({page})=>{const sent:string[]=[];await page.route(/translate\.googleapis\.com/,r=>{sent.push(new URL(r.request().url()).searchParams.get('q')||'');void r.abort();});
+ await page.goto('/');await expect(page.locator('.feed-pin').first()).toBeVisible();await page.waitForTimeout(800);
+ await expect(page.getByRole('button',{name:'원문 보기'})).toHaveCount(0);expect(sent.filter(q=>/[가-힣]/.test(q))).toEqual([]);});

@@ -84,3 +84,13 @@ test('while lifting, a rough outline hugs the pressed drawing and not the rest o
 });
 import { heightRatio, resizePage } from '../src/lib/pageSize.ts';
 test('page size: unset pages are 3:4, and resizing keeps things where they were on screen',()=>{const p={...newPage('my-diary','me'),elements:[{id:'a',kind:'text' as const,x:10,y:60,width:40,rotation:0}],strokes:[{id:'s',points:[[5,30],[20,90]] as [number,number][],color:'#000',size:1}]};assert.equal(heightRatio(p),4/3);const sq=resizePage(p,'1:1');assert.equal(sq.size,'1:1');assert.equal(sq.elements[0].y,80);assert.equal(sq.elements[0].x,10);assert.deepEqual(sq.strokes[0].points,[[5,40],[20,120]]);const back=resizePage(sq,'3:4');assert.equal(back.elements[0].y,60);assert.deepEqual(back.strokes[0].points,[[5,30],[20,90]]);});
+import { scriptLang, translatePage, viewerLang, worthTranslating } from '../src/lib/translate.ts';
+test('auto translation: guess the script, skip text already in the viewer\'s language, and translate every piece of text on a page',async()=>{
+ assert.equal(scriptLang('오늘 날씨 좋다'),'ko');assert.equal(scriptLang('今日はいい天気'),'ja');assert.equal(scriptLang('今天天气好'),'zh');assert.equal(scriptLang('hello'),null);
+ assert.equal(worthTranslating('오늘','ko'),false);assert.equal(worthTranslating('오늘','en'),true);assert.equal(worthTranslating('✿ 123','en'),false);assert.equal(worthTranslating('bonjour','en'),true);
+ assert.equal(viewerLang({language:'ja-JP'}),'ja');setLang('en');assert.equal(viewerLang({language:'ko-KR'}),'en');setLang('ko');assert.equal(viewerLang({language:'en-US'}),'ko');
+ const p={...newPage('d','someone'),title:'바다',body:'',tags:['여행 기록'],elements:[{id:'a',kind:'text' as const,x:0,y:0,width:1,rotation:0,text:'파도 소리'},{id:'b',kind:'sticker' as const,x:0,y:0,width:1,rotation:0,text:'✿',attachment:{kind:'text' as const,text:'비밀 이야기'}},{id:'c',kind:'sticker' as const,x:0,y:0,width:1,rotation:0,text:'고양이',assetId:'img'}]};
+ const out=await translatePage(p,async l=>l.map(s=>`EN(${s})`));
+ assert.ok(out);assert.equal(out.title,'EN(바다)');assert.deepEqual(out.tags,['EN(여행_기록)']);assert.equal(out.elements[0].text,'EN(파도 소리)');assert.equal(out.elements[1].text,'✿');assert.equal(out.elements[1].attachment?.text,'EN(비밀 이야기)');assert.equal(out.elements[2].text,'고양이');assert.equal(p.title,'바다');
+ assert.equal(await translatePage(p,async l=>l),null);
+});

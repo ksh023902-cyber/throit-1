@@ -1,12 +1,13 @@
 import { t } from '../lib/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Heart, MessageCircle, Send, Trash2 } from 'lucide-react';
+import { Heart, Languages, MessageCircle, Send, Trash2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useStore } from '../lib/store';
 import { fetchComments, loadFollow, postComment, removeComment, socialError, toggleFollow, toggleLike, useAuthor, useSocial, type SocialComment } from '../lib/social';
 import { Modal } from './Modal';
 import { requireSubscriber, useSubscription } from '../lib/subscription';
 import { AuthorAvatar } from './AuthorProfile';
+import { useTranslatedText } from '../lib/translate';
 
 /** 하트: 누르면 좋아요, 다시 누르면 취소. 옆에 좋아요 수. */
 export function LikeButton({postId}:{postId:string}){
@@ -19,8 +20,8 @@ export function CommentButton({postId,onOpen}:{postId:string;onOpen:()=>void}){
 }
 
 function CommentRow({c,onDelete}:{c:SocialComment;onDelete?:()=>void}){
- const a=useAuthor(c.userId);
- return <li className="comment"><AuthorAvatar authorId={c.userId}/><div><strong>@{a.handle}</strong><p>{c.body}</p></div>{onDelete&&<button className="icon-btn" aria-label={t('댓글 지우기')} title={t('댓글 지우기')} onClick={onDelete}><Trash2 size={16}/></button>}</li>;
+ const a=useAuthor(c.userId);const body=useTranslatedText(c.body,a.own);
+ return <li className="comment"><AuthorAvatar authorId={c.userId}/><div><strong>@{a.handle}</strong><p>{body}</p></div>{onDelete&&<button className="icon-btn" aria-label={t('댓글 지우기')} title={t('댓글 지우기')} onClick={onDelete}><Trash2 size={16}/></button>}</li>;
 }
 /** 댓글 창: 댓글 목록과 쓰는 칸. 로그인하지 않았으면 쓰려고 할 때 로그인 창이 떠요. */
 export function CommentsSheet({postId,onClose}:{postId:string;onClose:()=>void}){
@@ -45,3 +46,5 @@ export function FollowButton({target}:{target:string}){
  const {notify}=useStore();const on=!!useSocial().follows[target]?.iFollow;
  return <button className={`follow-btn ${on?'on':''}`} aria-pressed={on} onClick={()=>{void toggleFollow(target).then(e=>{if(e)notify(e);});}}>{on?t('팔로잉'):t('팔로우')}</button>;
 }
+/** 번역됐을 때만 보이는 번역·원문 전환 버튼. */
+export function TranslateToggle({tr,className='social-btn'}:{tr:{translated:boolean;original:boolean;toggle:()=>void};className?:string}){if(!tr.translated)return null;return <button className={`${className} translate-btn ${tr.original?'':'on'}`} aria-pressed={!tr.original} aria-label={tr.original?t('번역 보기'):t('원문 보기')} title={tr.original?t('번역 보기'):t('원문 보기')} onClick={tr.toggle}><Languages size={18}/></button>;}
