@@ -103,3 +103,27 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 6. **Apple** 로그인은 Apple Developer Program(유료, 연 99달러) 가입이 필요합니다. Services ID와 Sign in with Apple 키(.p8)를 만들고, 반환 URL에 `https://<프로젝트ID>.supabase.co/auth/v1/callback`을 넣은 뒤 Supabase의 Apple 제공자에 Services ID와 비밀 키를 넣습니다.
 
 로컬 개발에서는 `.env.local`에 `VITE_SUPABASE_URL=...`, `VITE_SUPABASE_ANON_KEY=...`를 넣으면 됩니다. 테스트는 `window.__throitAuth`로 가짜 로그인 서비스를 넣어 확인합니다(`tests/e2e/account.spec.ts`).
+
+## iOS 앱 (App Store)
+
+`ios/`는 Capacitor 9로 만든 Xcode 프로젝트예요. 웹 빌드(`dist`)를 앱 안에 넣어 띄워요. 번들 ID는 `com.throit.app`(`capacitor.config.ts`, Xcode에서 바꿀 수 있어요).
+
+Mac에서(Node.js 24 이상, Xcode 26 이상):
+
+```sh
+npm ci
+# .env.local 에 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 를 넣어야 앱에서도 로그인돼요
+npm run ios        # 빌드 → ios/App/App/public 으로 복사 → Xcode 열기
+```
+
+Xcode에서 App 타깃 → Signing & Capabilities → Team을 고르고, Sign in with Apple capability를 추가한 뒤 Product → Archive → Distribute App으로 올려요.
+
+- 앱 안 구글·애플 로그인은 Safari 보기로 열고 `com.throit.app://auth-callback`으로 돌아와요(`src/lib/native.ts`). Supabase Authentication → URL Configuration → Redirect URLs에 `com.throit.app://auth-callback`을 추가하세요.
+- 가입 확인·비밀번호 재설정 메일 링크는 앱 안에서는 `https://throit.com/`으로 가요.
+- 카메라·사진·마이크 권한 문구와 URL 스킴은 `ios/App/App/Info.plist`에 있어요.
+
+## 신고·차단, 약관
+
+- 필렛 보기·댓글·다른 사람 프로필의 깃발 버튼으로 신고(스팸·부적절한 내용·괴롭힘·기타)하고 글쓴이를 차단해요. 신고한 필렛·댓글과 차단한 사람의 필렛·댓글은 바로 안 보여요.
+- 표는 `supabase/social.sql`의 `reports`, `blocks`예요. 신고는 Supabase Table Editor → `reports`에서 확인하고(App Store 규정상 24시간 안에), 지운 뒤 `status`를 `removed`로 바꿔요.
+- 개인정보처리방침 `public/privacy.html`, 이용약관 `public/terms.html`(https://throit.com/privacy.html, /terms.html). 연락처는 `src/lib/legal.ts`와 두 페이지의 `support@throit.com`이에요.

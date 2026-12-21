@@ -26,7 +26,12 @@ export type SocialAdapter = {
   saveProfile: (me: string, p: { handle: string; bio: string; photo?: string }) => Promise<void>;
   uploadMedia: (me: string, assetId: string, blob: Blob) => Promise<string>;
   savePost: (me: string, page: DiaryPage, hidden: boolean) => Promise<void>;
+  report: (me: string, r: Report) => Promise<void>;
+  blocks: (me: string) => Promise<string[]>;
+  setBlock: (me: string, target: string, on: boolean) => Promise<void>;
 };
+export type ReportReason = 'spam' | 'inappropriate' | 'harassment' | 'other';
+export type Report = { kind: 'post' | 'comment' | 'user'; targetId: string; authorId: string; reason: ReportReason };
 
 declare global { interface Window { __throitSocial?: SocialAdapter } }
 
@@ -39,8 +44,12 @@ const me = () => getAuthState().user?.uid;
 export const socialError = () => t('지금은 반영하지 못했어요. 잠시 후 다시 시도해주세요.');
 
 // 화면 여러 곳이 같은 숫자를 보도록 한곳에 모아 둬요.
-type State = { remote: DiaryPage[]; authors: Record<string, SocialAuthor>; stats: Record<string, PostStat>; follows: Record<string, FollowStat> };
-let state: State = { remote: [], authors: {}, stats: {}, follows: {} };
+type State = { remote: DiaryPage[]; authors: Record<string, SocialAuthor>; stats: Record<string, PostStat>; follows: Record<string, FollowStat>; blocked: string[]; reported: string[] };
+// 차단한 사람과 신고한 글은 이 기기에도 기억해서 바로 가려요.
+const BLOCK_KEY = 'throit-blocked', REPORT_KEY = 'throit-reported';
+const readList = (k: string): string[] => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } };
+const writeList = (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 이번 방문 동안은 가려져요 */ } };
+let state: State = { remote: [], authors: {}, stats: {}, follows: {}, blocked: typeof localStorage === 'undefined' ? [] : readList(BLOCK_KEY), reported: typeof localStorage === 'undefined' ? [] : readList(REPORT_KEY) };
 const listeners = new Set<(s: State) => void>();
 const set = (fn: (s: State) => Partial<State>) => { state = { ...state, ...fn(state) }; listeners.forEach(f => f(state)); };
 export function useSocial(): State { const [s, setS] = useState(state); useEffect(() => { listeners.add(setS); setS(state); return () => { listeners.delete(setS); }; }, []); return s; }
@@ -79,10 +88,31 @@ export async function postComment(postId: string, body: string): Promise<SocialC
 }
 export async function removeComment(c: SocialComment) { const a = await loadSocial(); if (!a) throw new Error('off'); await a.deleteComment(c.id); patchStat(c.postId, { comments: Math.max(0, statOf(c.postId).comments - 1) }); }
 
-/** 내 필렛(이 기기) + 다른 사람이 올린 필렛. 같은 필렛이면 이 기기 것을 써요. */
+/** 신고: 서버에 남기고, 신고한 글·댓글은 내 화면에서 바로 가려요. */
+export async function reportContent(r: Report): Promise<string> {
+  const uid = requireLogin(); if (!uid) return '';
+  try { const a = await loadSocial(); if (!a) throw new Error('off'); await a.report(uid, r); }
+  catch { return socialError(); }
+  if (r.kind !== 'user') set(s => { const reported = [...new Set([...s.reported, r.targetId])]; writeList(REPORT_KEY, reported); return { reported }; });
+  return '';
+}
+const setBlocked = (blocked: string[]) => { writeList(BLOCK_KEY, blocked); set(() => ({ blocked })); };
+/** 차단: 그 사람의 필렛과 댓글이 보이지 않아요. 다시 누르면 풀려요. */
+export async function toggleBlock(target: string): Promise<string> {
+  const uid = requireLogin(); if (!uid || uid === target) return '';
+  const before = state.blocked, on = !before.includes(target);
+  setBlocked(on ? [...before, target] : before.filter(x => x !== target));
+  if (on && state.follows[target]?.iFollow) void toggleFollow(target);
+  try { const a = await loadSocial(); if (!a) throw new Error('off'); await a.setBlock(uid, target, on); return ''; }
+  catch { setBlocked(before); return socialError(); }
+}
+export async function loadBlocks() { const uid = me(); const a = await loadSocial(); if (!a || !uid) return; try { const list = await a.blocks(uid); setBlocked([...new Set([...state.blocked, ...list])]); } catch { /* 이 기기에 기억한 목록을 써요 */ } }
+export const isHiddenBySocial = (s: Pick<State, 'blocked' | 'reported'>, id: string, authorId: string) => s.blocked.includes(authorId) || s.reported.includes(id);
+
+/** 내 필렛(이 기기) + 다른 사람이 올린 필렛. 같은 필렛이면 이 기기 것을 써요. 차단한 사람·신고한 필렛은 빼요. */
 export function useAllPublished(): DiaryPage[] {
-  const { data } = useStore(); const { remote } = useSocial();
-  return useMemo(() => { const local = new Set(data.published.map(p => p.id)); return [...data.published, ...remote.filter(p => !local.has(p.id))]; }, [data.published, remote]);
+  const { data } = useStore(); const { remote, blocked, reported } = useSocial();
+  return useMemo(() => { const local = new Set(data.published.map(p => p.id)); return [...data.published, ...remote.filter(p => !local.has(p.id))].filter(p => p.authorId === data.profile.id || !isHiddenBySocial({ blocked, reported }, p.id, p.authorId)); }, [data.published, data.profile.id, remote, blocked, reported]);
 }
 /** 글쓴이 정보: 내 필렛이면 내 프로필, 아니면 서버에 있는 프로필(없으면 아이디 그대로). */
 export function useAuthor(authorId: string) {

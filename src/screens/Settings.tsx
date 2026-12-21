@@ -1,4 +1,5 @@
-import { BadgeCheck, ChevronLeft, ChevronRight, Check, Cloud, LogOut, Smartphone, Sparkles, UserRound } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, Check, Cloud, ExternalLink, FileText, LogOut, Mail, ShieldCheck, Smartphone, Sparkles, UserRound } from 'lucide-react';
+import { CONTACT_EMAIL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SubscribeModal } from '../components/SubscribeModal';
 import { useState, type FormEvent } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
@@ -19,7 +20,9 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
   const [email, setEmail] = useState(initialEmail), [password, setPassword] = useState(''), [info, setInfo] = useState('');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const off = auth.status === 'off';
+  const needAgree = mode === 'signup' && !agreed;
 
   const start = async (p: AuthProviderId) => {
     setError(''); setInfo(''); setBusy(p);
@@ -70,7 +73,8 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
       {(['login', 'signup'] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => { setMode(m); setError(''); setInfo(''); }}>{m === 'login' ? t('로그인') : t('회원가입')}</button>)}
     </div>
     <div className="account-buttons" role="tabpanel" aria-label={mode === 'login' ? t('로그인') : t('회원가입')}>
-      {(['google', 'apple'] as const).map(p => <button key={p} type="button" className={`sso-btn ${p}`} disabled={off || auth.status === 'loading' || !!busy} onClick={() => start(p)}>
+      {mode === 'signup' && <label className="account-agree"><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} /><span><a href={TERMS_URL} target="_blank" rel="noreferrer">{t('이용약관')}</a> · <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{t('개인정보처리방침')}</a> {t('동의')}</span></label>}
+      {(['google', 'apple'] as const).map(p => <button key={p} type="button" className={`sso-btn ${p}`} disabled={off || auth.status === 'loading' || !!busy || needAgree} onClick={() => start(p)}>
         {p === 'google' ? <GoogleMark /> : <AppleMark />}
         <span>{busy === p ? t('로그인 중…') : mode === 'login' ? t('{provider}로 로그인', { provider: providerName[p] }) : t('{provider}로 가입하기', { provider: providerName[p] })}</span>
       </button>)}
@@ -78,7 +82,7 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
       <form className="account-email" noValidate onSubmit={submitEmail} aria-label={mode === 'login' ? t('이메일로 로그인') : t('이메일로 가입하기')}>
         <label className="field"><span>{t('이메일')}</span><input type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} disabled={off} placeholder="you@example.com" /></label>
         <label className="field"><span>{t('비밀번호')}</span><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} disabled={off} placeholder={mode === 'signup' ? t('8자 이상') : ''} /></label>
-        <button type="submit" className="primary full" disabled={off || auth.status === 'loading' || !!busy}>{busy === 'email' ? (mode === 'login' ? t('로그인 중…') : t('가입하는 중…')) : mode === 'login' ? t('이메일로 로그인') : t('이메일로 가입하기')}</button>
+        <button type="submit" className="primary full" disabled={off || auth.status === 'loading' || !!busy || needAgree}>{busy === 'email' ? (mode === 'login' ? t('로그인 중…') : t('가입하는 중…')) : mode === 'login' ? t('이메일로 로그인') : t('이메일로 가입하기')}</button>
         {mode === 'login' && <button type="button" className="text-button account-forgot" onClick={() => onForgot(email.trim())} disabled={off || !!busy}>{t('비밀번호를 잊으셨나요?')}</button>}
       </form>
     </div>
@@ -127,6 +131,14 @@ export function Settings({ onBack, forgotEmail }: { onBack: () => void; forgotEm
       <p className="quiet">{t('앱에 보이는 글의 언어를 골라요. 이 기기에만 저장돼요.')}</p>
       <div className="settings-options" role="radiogroup" aria-label={t('언어')}>
         {languages.map(l => <button key={l.id} type="button" role="radio" lang={l.id} aria-checked={lang === l.id} className={lang === l.id ? 'active' : ''} onClick={() => setLang(l.id)}><span>{l.label}</span>{lang === l.id && <Check size={18} />}</button>)}
+      </div>
+    </fieldset>
+    <fieldset className="settings-group">
+      <legend>{t('정보')}</legend>
+      <div className="settings-options settings-links">
+        <a href={TERMS_URL} target="_blank" rel="noreferrer"><span className="sub-row-label"><FileText size={18} />{t('이용약관')}</span><ExternalLink size={16} /></a>
+        <a href={PRIVACY_URL} target="_blank" rel="noreferrer"><span className="sub-row-label"><ShieldCheck size={18} />{t('개인정보처리방침')}</span><ExternalLink size={16} /></a>
+        <a href={`mailto:${CONTACT_EMAIL}`}><span className="sub-row-label"><Mail size={18} />{t('문의하기')}</span><ExternalLink size={16} /></a>
       </div>
     </fieldset>
   </section>;

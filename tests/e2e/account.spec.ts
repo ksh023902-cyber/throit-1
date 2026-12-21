@@ -80,6 +80,7 @@ test('logged out, the profile stays locked: closing the window keeps the feed, a
 
   prompt = await openPrompt(page);
   await prompt.getByRole('tab', { name: '회원가입' }).click();
+  await prompt.getByRole('checkbox', { name: /동의/ }).check();
   await prompt.getByRole('button', { name: 'Google로 가입하기' }).click();
   await expect(prompt).toBeHidden();
   await expect(page.getByRole('status')).toHaveText('가입을 완료했어요. 환영해요!');
@@ -99,6 +100,7 @@ test('logged out, the profile stays locked: closing the window keeps the feed, a
 
   prompt = await openPrompt(page);
   await prompt.getByRole('tab', { name: '회원가입' }).click();
+  await prompt.getByRole('checkbox', { name: /동의/ }).check();
   await prompt.getByRole('button', { name: 'Google로 가입하기' }).click();
   await expect(page.getByRole('status')).toHaveText('이미 가입된 계정이라 로그인했어요.');
 
@@ -132,6 +134,7 @@ test('sign up with email and password, find a forgotten password on its own scre
   await page.goto('/');
   let prompt = await openPrompt(page);
   await prompt.getByRole('tab', { name: '회원가입' }).click();
+  await prompt.getByRole('checkbox', { name: /동의/ }).check();
   const signup = prompt.getByRole('form', { name: '이메일로 가입하기' });
   await signup.getByRole('textbox', { name: '이메일' }).fill('me@example.com');
   await signup.getByLabel('비밀번호').fill('short');

@@ -1,6 +1,7 @@
 /** Supabase로 구글·애플·이메일 로그인을 처리해요. 설정이 있을 때만 불러와서, 설정이 없으면 앱 크기에 영향을 주지 않아요. */
 import type { AuthError, User } from '@supabase/supabase-js';
 import { getSupabase } from './supabaseClient';
+import { isNative, NATIVE_CALLBACK, openAuthSession, webHome } from './native';
 import type { AuthAdapter, AuthMode, AuthProviderId, AuthUser } from './auth';
 
 const PENDING = 'throit-auth-pending';
@@ -20,7 +21,7 @@ const authError = (text: string) => {
 /** Supabase 오류 코드를 그대로 넘겨서 auth.ts가 알맞은 말로 바꿔요. */
 const fail = (e: AuthError) => Object.assign(new Error(e.message), { code: e.code || (/invalid login/i.test(e.message) ? 'invalid_credentials' : /not confirmed/i.test(e.message) ? 'email_not_confirmed' : /already registered/i.test(e.message) ? 'user_already_exists' : /rate limit/i.test(e.message) ? 'over_email_send_rate_limit' : 'auth/unknown') });
 /** 로그인·메일 링크가 돌아올 사이트 첫 화면 주소(throit.com처럼 루트에 있든, 하위 경로에 있든 맞게). */
-const home = () => new URL(import.meta.env.BASE_URL || '/', location.href.split(/[?#]/)[0]).href;
+const home = () => isNative() ? webHome() : new URL(import.meta.env.BASE_URL || '/', location.href.split(/[?#]/)[0]).href;
 
 export function createSupabaseAuth(): AuthAdapter {
   // 메일 링크(가입 확인)로 들어왔는지 알려고, Supabase가 주소를 지우기 전에 읽어 둬요.
@@ -52,6 +53,18 @@ export function createSupabaseAuth(): AuthAdapter {
       return { user: toUser(u), isNew: isNewUser(u), mode: p?.mode || 'signup' };
     },
     signIn: async (provider, mode) => {
+      if (isNative()) {
+        // iOS 앱: Safari 보기로 로그인하고 com.throit.app://auth-callback?code=… 로 돌아오면 세션으로 바꿔요.
+        const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: NATIVE_CALLBACK, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
+        if (error) throw authError(error.message);
+        const back = new URL(await openAuthSession(data.url));
+        const q = new URLSearchParams(back.search + '&' + back.hash.replace(/^#/, ''));
+        const err = q.get('error_description') || q.get('error'); if (err) throw authError(err);
+        const code = q.get('code'); if (!code) throw authError('no code');
+        const { data: s, error: exErr } = await sb.auth.exchangeCodeForSession(code);
+        if (exErr) throw authError(exErr.message);
+        return { user: toUser(s.user), isNew: isNewUser(s.user) };
+      }
       sessionStorage.setItem(PENDING, JSON.stringify({ provider, mode }));
       const redirectTo = home();
       const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
@@ -82,7 +95,11 @@ export function createSupabaseAuth(): AuthAdapter {
     updatePassword: async password => { const { error } = await sb.auth.updateUser({ password }); if (error) throw fail(error); },
     signOut: async () => { await sb.auth.signOut(); },
     deleteAccount: async () => {
-      // 계정 삭제는 Supabase에 만들어 둔 delete_user 함수가 맡아요(README 참고).
+      // 올린 사진(media)과 구독 보관 사진(vault)을 먼저 지우고, 계정은 delete_user 함수가 지워요(README 참고).
+      const { data: who } = await sb.auth.getUser(); const uid = who.user?.id;
+      if (uid) for (const bucket of ['media', 'vault']) {
+        try { for (;;) { const { data: files } = await sb.storage.from(bucket).list(uid, { limit: 100 }); if (!files?.length) break; const { error: rmError } = await sb.storage.from(bucket).remove(files.map(f => `${uid}/${f.name}`)); if (rmError) break; } } catch { /* 사진을 못 지워도 계정 삭제는 계속해요 */ }
+      }
       const { error } = await sb.rpc('delete_user');
       if (error) throw Object.assign(new Error(error.message), { code: 'auth/delete-not-ready' });
       await sb.auth.signOut();

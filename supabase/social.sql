@@ -219,3 +219,44 @@ drop policy if exists "likes insert own" on public.likes;
 create policy "likes insert own" on public.likes for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());
 drop policy if exists "comments insert own" on public.comments;
 create policy "comments insert own" on public.comments for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());
+
+-- ===== 신고·차단 (앱스토어 심사 필수) =====
+
+-- 10) 신고: 앱에서는 넣기만 하고, 운영자는 Supabase 대시보드 Table Editor → reports 에서 확인해요.
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('post', 'comment', 'user')),
+  target_id text not null,
+  author_id text not null,
+  reason text not null check (reason in ('spam', 'inappropriate', 'harassment', 'other')),
+  status text not null default 'open' check (status in ('open', 'removed', 'dismissed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists reports_open_idx on public.reports (status, created_at);
+alter table public.reports enable row level security;
+drop policy if exists "reports insert own" on public.reports;
+create policy "reports insert own" on public.reports for insert to authenticated with check (reporter_id = auth.uid());
+revoke select, update, delete on public.reports from anon, authenticated;
+grant insert on public.reports to authenticated;
+
+-- 11) 차단: 내가 차단한 사람 목록. 본인만 보고 바꿔요.
+create table if not exists public.blocks (
+  blocker_id uuid not null references auth.users(id) on delete cascade,
+  blocked_id text not null check (blocked_id <> blocker_id::text),
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id)
+);
+alter table public.blocks enable row level security;
+drop policy if exists "blocks read own" on public.blocks;
+drop policy if exists "blocks insert own" on public.blocks;
+drop policy if exists "blocks delete own" on public.blocks;
+create policy "blocks read own" on public.blocks for select to authenticated using (blocker_id = auth.uid());
+create policy "blocks insert own" on public.blocks for insert to authenticated with check (blocker_id = auth.uid());
+create policy "blocks delete own" on public.blocks for delete to authenticated using (blocker_id = auth.uid());
+grant select, insert, delete on public.blocks to authenticated;
+
+-- 12) 탈퇴할 때 내가 올린 사진을 찾아 지울 수 있도록, 내 폴더 목록은 내가 볼 수 있어요.
+drop policy if exists "media list own" on storage.objects;
+create policy "media list own" on storage.objects for select to authenticated
+  using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);

@@ -54,6 +54,9 @@ export function createSupabaseSocial(): SocialAdapter {
       if (error && !/exist|duplicate/i.test(error.message)) throw error;
       return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
     },
+    report: async (me, r) => { ok(await sb.from('reports').insert({ reporter_id: me, kind: r.kind, target_id: r.targetId, author_id: r.authorId, reason: r.reason })); },
+    blocks: async me => (ok(await sb.from('blocks').select('blocked_id').eq('blocker_id', me)) as { blocked_id: string }[]).map(b => b.blocked_id),
+    setBlock: async (me, target, on) => { ok(on ? await sb.from('blocks').upsert({ blocker_id: me, blocked_id: target }, { ignoreDuplicates: true }) : await sb.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', target)); },
     savePost: async (me, page, hidden) => { ok(await sb.from('posts').upsert({ id: page.id, author_id: me, page, hidden, published_at: page.publishedAt || new Date().toISOString() })); },
   };
 }

@@ -3,7 +3,8 @@ import { test, expect, type Page } from '@playwright/test';
 /** 가짜 서버: 좋아요·댓글·팔로우를 메모리에 기억해요. signedIn이면 가짜 계정으로 로그인한 상태예요. */
 const mockSocial = (signedIn: boolean) => {
   const w = window as any;
-  const likes = new Set<string>(), comments: any[] = [], follows = new Set<string>();
+  const likes = new Set<string>(), comments: any[] = [], follows = new Set<string>(), blocks = new Set<string>();
+  w.__reports = [];
   w.__calls = [];
   const user = { uid: 'u-me', name: '', email: 'me@example.com', photo: '', provider: 'email' };
   localStorage.setItem('throit-storage-notice:u-me', w.__free ? 'device' : 'cloud');
@@ -23,6 +24,9 @@ const mockSocial = (signedIn: boolean) => {
     saveProfile: async (me: string, p: any) => { w.__calls.push(['profile', me, p.handle]); },
     uploadMedia: async (_me: string, id: string) => 'https://cdn.example/' + id,
     savePost: async (me: string, p: any, hidden: boolean) => { w.__calls.push(['post', me, p.title, hidden]); },
+    report: async (me: string, r: any) => { w.__reports.push({ me, ...r }); },
+    blocks: async () => [...blocks],
+    setBlock: async (_me: string, target: string, on: boolean) => { if (on) blocks.add(target); else blocks.delete(target); },
   };
 };
 const slide = (page: Page) => page.locator('.feed-pin').first();
@@ -121,4 +125,41 @@ test('signed in without a subscription: liking or starting a comment opens the s
   await page.getByRole('textbox', { name: '댓글 쓰기' }).click();
   await expect(sub).toBeVisible();
   await sub.getByRole('button', { name: '구독하기' }).click(); await expect(sub).toBeHidden();
+});
+
+test('signed in: report a fillet hides it, and blocking an author hides all their fillets until unblocked', async ({ page }) => {
+  await page.addInitScript(mockSocial, true);
+  await page.goto('/');
+  const pins = page.locator('.feed-pin');
+  const before = await pins.count();
+  await slide(page).locator('.pin-crop').click();
+  const viewer = page.getByRole('dialog').last();
+  await viewer.getByRole('button', { name: '신고' }).click();
+  const sheet = page.getByRole('dialog', { name: '신고' });
+  await sheet.getByRole('button', { name: '스팸' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(pins).toHaveCount(before - 1);
+  expect(await page.evaluate(() => (window as any).__reports[0])).toMatchObject({ me: 'u-me', kind: 'post', reason: 'spam' });
+
+  await slide(page).locator('.feed-author').click();
+  const profile = page.getByRole('dialog').last();
+  await profile.getByRole('button', { name: '신고' }).click();
+  await page.getByRole('dialog', { name: '신고' }).getByRole('button', { name: /차단$/ }).click();
+  await expect(profile.getByRole('button', { name: '차단 해제' })).toBeVisible();
+  await profile.getByRole('button', { name: '닫기' }).click();
+  const afterBlock = await pins.count();
+  expect(afterBlock).toBeLessThan(before - 1);
+  await page.reload();
+  await expect(pins).toHaveCount(afterBlock);
+});
+
+test('settings has terms, privacy and contact links, and the sign-up tab has the terms agreement box', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: '하단 메뉴' }).getByRole('button', { name: '책장', exact: true }).click();
+  await page.getByRole('button', { name: '설정 열기' }).click();
+  await expect(page.getByRole('link', { name: '이용약관' })).toHaveAttribute('href', 'https://throit.com/terms.html');
+  await expect(page.getByRole('link', { name: '개인정보처리방침' })).toHaveAttribute('href', 'https://throit.com/privacy.html');
+  await expect(page.getByRole('link', { name: '문의하기' })).toHaveAttribute('href', /^mailto:/);
+  await page.getByRole('tab', { name: '회원가입' }).click();
+  await expect(page.getByRole('checkbox', { name: /동의/ })).not.toBeChecked();
 });
