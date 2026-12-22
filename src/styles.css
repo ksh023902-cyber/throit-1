@@ -310,3 +310,20 @@ html,body,.app-shell{background:#000;color:var(--ink)}
 .settings-links a{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;font-size:15px;color:var(--ink);text-decoration:none}.settings-links a+a{border-top:1px solid var(--line)}
 .account-agree{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:14px;color:var(--ink)}.account-agree input{width:18px;height:18px;accent-color:#fff}.account-agree a{text-decoration:underline}
 .report-sheet{display:flex;flex-direction:column;gap:14px}.report-block{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border:1px solid #b3261e;border-radius:10px;color:#e5534b;font-size:15px}.author-actions{display:flex;align-items:center;gap:8px;justify-content:center}
+/* 기기 화면 맞춤: iOS 앱에서 노치·상태 막대·홈 막대를 피해요(--sat 등은 웹 브라우저에서는 0이에요). */
+:root{--sat:env(safe-area-inset-top,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+#root{padding-top:var(--sat);padding-left:var(--sal);padding-right:var(--sar)}
+.app-shell{min-height:calc(100dvh - var(--sat))}
+.editor-cancel{top:calc(14px + var(--sat));right:calc(16px + var(--sar))}
+.modal-shade{padding-top:calc(22px + var(--sat))}.story-shade{padding-top:calc(24px + var(--sat))}
+.modal.full{min-height:calc(100dvh - var(--sat))}
+.modal-shade.full .modal.full{max-height:calc(100dvh - var(--sat))}
+.editor-page{height:calc(100dvh - 130px - var(--sat))}
+.editor-page>.paper{width:min(100%,calc((100dvh - 130px - var(--sat))/var(--hw,1.3333)))}
+@media(max-width:640px){
+.modal-shade.full{padding-top:var(--sat)}
+.is-feed .feed-scroll{height:calc(100dvh - 126px - env(safe-area-inset-bottom) - var(--sat))}
+.editor-page{height:calc(100dvh - 110px - env(safe-area-inset-bottom) - var(--sat))}
+.editor-page>.paper{width:min(100%,calc((100dvh - 110px - env(safe-area-inset-bottom) - var(--sat))/var(--hw,1.3333)))}
+}
+@media(max-width:380px){.pen-colors{flex-wrap:wrap;justify-content:center;row-gap:6px}}
