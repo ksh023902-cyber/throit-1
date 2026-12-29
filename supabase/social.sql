@@ -214,11 +214,12 @@ create policy "vault delete own" on storage.objects for delete to authenticated
 -- insert into public.subscriptions (user_id, active, plan) select id, true, 'test' from auth.users where email = '내이메일@example.com'
 --   on conflict (user_id) do update set active = true, current_period_end = null, updated_at = now();
 
--- 10) 좋아요·댓글은 구독자만 새로 남길 수 있어요(지우기는 언제든 내 것만).
+-- 10) 좋아요·댓글: 첫 버전은 구독 없이 로그인한 사람 누구나 남길 수 있어요(지우기는 언제든 내 것만).
+--     구독을 시작하면 supabase/subscriptions.sql 의 규칙으로 바꿔요.
 drop policy if exists "likes insert own" on public.likes;
-create policy "likes insert own" on public.likes for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());
+create policy "likes insert own" on public.likes for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists "comments insert own" on public.comments;
-create policy "comments insert own" on public.comments for insert to authenticated with check (user_id = auth.uid() and public.is_subscriber());
+create policy "comments insert own" on public.comments for insert to authenticated with check (user_id = auth.uid());
 
 -- ===== 신고·차단 (앱스토어 심사 필수) =====
 
