@@ -10,3 +10,7 @@
 | 2026-12-29 | Claude | src/lib/storage.ts 등 | 웹사이트에서 샘플 사진·스티커·종이가 회색으로 보이던 문제 수정 (상대경로 `./` 에셋) | 1cb90a4 |
 | 2026-12-29 | Muse | src/components/ProfileEditModal.tsx, src/lib/store.tsx | 프로필 편집 크래시 방지, 사진 업로드 재선택, 저장 재시도 후 동기화 예약 | cabf848 |
 | 2026-12-29 | Muse | WORKLOG.md, AGENTS.md | AI 협업 작업 기록·규칙 파일 신설 | (이 커밋) |
+
+## 대기 중
+
+- [ ] 애플 개발자 계정 활성화 대기 중 (2026-12-29 기준). 활성화되면 Muse가 이 파일에 기록해 Claude가 확인할 수 있게 합니다.
