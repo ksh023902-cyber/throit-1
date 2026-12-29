@@ -10,9 +10,9 @@ create table if not exists public.plan_limits (
   comments_per_month int check (comments_per_month >= 0),
   posts_per_month int check (posts_per_month >= 0)
 );
--- 무료·베이직 한도는 아직 정하지 않아서 무제한(null)으로 시작해요.
+-- 무료·베이직은 한 달에 댓글 10개, 게시물 10개. 프리미엄은 무제한.
 insert into public.plan_limits (plan, comments_per_month, posts_per_month) values
-  ('free', null, null), ('basic', null, null), ('premium', null, null)
+  ('free', 10, 10), ('basic', 10, 10), ('premium', null, null)
 on conflict (plan) do nothing;
 alter table public.plan_limits enable row level security;
 revoke all on public.plan_limits from anon, authenticated;
