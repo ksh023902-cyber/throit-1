@@ -149,13 +149,13 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 
 1. App Store Connect → 비즈니스: 유료 앱 계약, 세금, 은행 정보를 등록해요. 처리에 며칠 걸릴 수 있고, 끝나기 전에는 상품과 가격이 앱에 안 나와요.
 2. App Store Connect → 앱 → 구독: 그룹 하나(`throit`)에 1개월 상품 두 개를 만들어요. 등급은 프리미엄이 1, 베이직이 2예요. 상품 ID는 `com.throit.app.premium.monthly`, `com.throit.app.basic.monthly`(`src/lib/plans.ts`). 가격(프리미엄 4,900원, 베이직 1,000원), 한국어·영어 이름, 심사용 구독 창 캡처를 넣어요.
-3. AdMob: iOS 앱과 배너 광고 단위를 만들고, 앱 ID는 `ios/App/App/Info.plist`의 `GADApplicationIdentifier`에(지금은 구글 테스트 ID), 배너 ID는 `.env.local`의 `VITE_ADMOB_BANNER_ID`에 넣어요. 배너 ID가 비어 있으면 광고가 안 떠요. [구글 안내](https://developers.google.com/admob/ios/quick-start)의 SKAdNetwork 목록도 Info.plist에 채워요. 광고 동의가 필요한 지역(유럽 등)에서는 광고가 안 떠요.
+3. AdMob(완료): throit 앱과 `feed-banner` 배너를 만들어 `ios/App/App/Info.plist`(앱 ID)와 `src/lib/ads.ts`(배너 ID)에 넣었어요. AdMob 홈에 나오는 계정 승인 안내는 직접 마쳐 주세요. TestFlight 등으로 직접 확인할 빌드는 `VITE_ADMOB_TEST=1 npm run ios`로 만들어 구글 테스트 광고를 띄우고, 심사에 낼 빌드는 `npm run ios`로 만들어요. 광고 동의가 필요한 지역(유럽 등)에서는 광고가 안 떠요.
 4. Supabase SQL Editor에서 `supabase/subscriptions.sql`을 실행해요(`social.sql` 다음). 이때부터 웹에서도 월 한도가 적용돼요.
 5. 서버 함수: `npx supabase functions deploy apple-subscription --project-ref <프로젝트ID>`
 6. App Store Connect → 앱 정보 → App Store 서버 알림(버전 2)의 프로덕션·샌드박스 URL에 `https://<프로젝트ID>.supabase.co/functions/v1/apple-subscription`을 넣어요.
-7. `npm ci` → `npm run ios`로 새로 빌드해 TestFlight에 올리고 결제, 복원, 베이직 → 프리미엄 변경, 광고를 확인해요.
+7. `npm ci` → `VITE_ADMOB_TEST=1 npm run ios`로 새로 빌드해 TestFlight에 올리고 결제, 복원, 베이직 → 프리미엄 변경, 광고를 확인해요.
 8. 심사: 버전 페이지에서 두 구독을 함께 골라 제출해요. 앱 설명에 이용약관 주소(https://throit.com/terms.html)를 넣고, 개인정보 라벨에 광고 데이터와 구매 내역을 더해요.
-9. 출시 뒤: `src/lib/plans.ts`의 `APP_STORE_URL`을 채우면 웹의 구독 버튼이 App Store로 이어져요. AdMob에서 앱을 스토어 등록정보와 연결해요.
+9. 출시 뒤: `src/lib/plans.ts`의 `APP_STORE_URL`을 채우면 웹의 구독 버튼이 App Store로 이어져요. AdMob에서 앱을 스토어 등록정보와 연결해요(연결하고 앱 검토가 끝나야 광고가 제대로 나와요). `public/app-ads.txt`가 확인되려면 App Store의 마케팅 URL이 `https://throit.com`이어야 해요.
 
 ## 자동 번역 (Google Cloud Translation)
 

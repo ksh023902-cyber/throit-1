@@ -1,24 +1,29 @@
-/** 무료 사용자 피드 아래의 AdMob 배너. iOS 앱에서만, 광고 단위 ID가 있을 때만 떠요. 추적 없는(맞춤형이 아닌) 광고만 요청해요. */
+/** 무료 사용자 피드 아래의 AdMob 배너. iOS 앱에서만 떠요. 추적 없는(맞춤형이 아닌) 광고만 요청해요. */
 import { useEffect } from 'react';
 import { isNative } from './native';
 
 export type AdsAdapter = { show: (bottom: number, onHeight: (h: number) => void) => Promise<void>; hide: () => Promise<void> };
 declare global { interface Window { __throitAds?: AdsAdapter } }
-const adId = import.meta.env.VITE_ADMOB_BANNER_ID || '';
+/** AdMob의 throit 앱 → feed-banner. 앱 ID는 ios/App/App/Info.plist에 있어요. */
+const adId = 'ca-app-pub-8822740966905315/1648979075';
+/** 직접 확인할 때는 VITE_ADMOB_TEST=1로 구글 테스트 광고를 띄워요. 내 광고를 내가 누르면 AdMob 계정이 정지될 수 있어요. */
+const isTesting = import.meta.env.VITE_ADMOB_TEST === '1';
 
 let adapter: Promise<AdsAdapter | null> | null = null;
 /** 테스트에서는 window.__throitAds로 가짜 광고를 넣을 수 있어요. */
-const load = () => adapter ||= (async () => window.__throitAds ? window.__throitAds : isNative() && adId ? createAds() : null)().catch(() => null);
+const load = () => adapter ||= (async () => window.__throitAds ? window.__throitAds : isNative() ? createAds() : null)().catch(() => null);
 
 async function createAds(): Promise<AdsAdapter | null> {
   const { AdMob, AdmobConsentStatus, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, MaxAdContentRating } = await import('@capacitor-community/admob');
   // 광고 동의를 받아야 하는 지역(유럽 등)에서는 광고를 띄우지 않아요.
-  if ((await AdMob.requestConsentInfo()).status !== AdmobConsentStatus.NOT_REQUIRED) return null;
+  // 확인하지 못하면(AdMob에 동의 메시지가 없을 때 등) 한국 시간대에서만 띄워요.
+  const free = await AdMob.requestConsentInfo().then(c => c.status === AdmobConsentStatus.NOT_REQUIRED, () => Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul');
+  if (!free) return null;
   await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.General });
   let report = (_: number) => {};
   await AdMob.addListener(BannerAdPluginEvents.SizeChanged, s => report(s.height));
   return {
-    show: (margin, onHeight) => { report = onHeight; return AdMob.showBanner({ adId, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin, npa: true }); },
+    show: (margin, onHeight) => { report = onHeight; return AdMob.showBanner({ adId, isTesting, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin, npa: true }); },
     hide: () => AdMob.removeBanner(),
   };
 }
