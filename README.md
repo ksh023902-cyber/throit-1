@@ -126,6 +126,8 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 
 - 필렛 보기·댓글·다른 사람 프로필의 깃발 버튼으로 신고(스팸·부적절한 내용·괴롭힘·기타)하고 글쓴이를 차단해요. 신고한 필렛·댓글과 차단한 사람의 필렛·댓글은 바로 안 보여요.
 - 표는 `supabase/social.sql`의 `reports`, `blocks`예요. 신고는 Supabase Table Editor → `reports`에서 확인하고(App Store 규정상 24시간 안에), 지운 뒤 `status`를 `removed`로 바꿔요.
+- 올릴 수 없는 표현은 `src/lib/moderation.ts`(앱)와 `supabase/moderation.sql`(서버)에 같은 목록으로 있어요. 고칠 때는 둘 다 고치고 SQL을 다시 실행해요.
+- 내가 올린 필렛은 편집 화면이나 크게 보기의 휴지통 버튼으로 지워요. 서버의 필렛, 사진, 댓글, 좋아요도 함께 지워져요.
 - 고객지원 페이지(App Store 지원 주소)는 `public/support.html`(https://throit.com/support.html)이에요.
 - 개인정보처리방침 `public/privacy.html`, 이용약관 `public/terms.html`(https://throit.com/privacy.html, /terms.html). 연락처는 `src/lib/legal.ts`와 두 페이지의 `support@throit.com`이에요.
 
@@ -150,7 +152,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 1. App Store Connect → 비즈니스: 유료 앱 계약, 세금, 은행 정보를 등록해요. 처리에 며칠 걸릴 수 있고, 끝나기 전에는 상품과 가격이 앱에 안 나와요.
 2. App Store Connect → 앱 → 구독: 그룹 하나(`throit`)에 1개월 상품 두 개를 만들어요. 등급은 프리미엄이 1, 베이직이 2예요. 상품 ID는 `com.throit.app.premium.monthly`, `com.throit.app.basic.monthly`(`src/lib/plans.ts`). 가격(프리미엄 4,900원, 베이직 1,000원), 한국어·영어 이름, 심사용 구독 창 캡처를 넣어요.
 3. AdMob(완료): throit 앱과 `feed-banner` 배너를 만들어 `ios/App/App/Info.plist`(앱 ID)와 `src/lib/ads.ts`(배너 ID)에 넣었어요. AdMob 홈에 나오는 계정 승인 안내는 직접 마쳐 주세요. TestFlight 등으로 직접 확인할 빌드는 `VITE_ADMOB_TEST=1 npm run ios`로 만들어 구글 테스트 광고를 띄우고, 심사에 낼 빌드는 `npm run ios`로 만들어요. 광고 동의가 필요한 지역(유럽 등)에서는 광고가 안 떠요.
-4. Supabase SQL Editor에서 `supabase/subscriptions.sql`을 실행해요(`social.sql` 다음). 이때부터 웹에서도 월 한도가 적용돼요.
+4. Supabase SQL Editor에서 `supabase/subscriptions.sql`을 실행해요(`social.sql` 다음). 이때부터 웹에서도 월 한도가 적용돼요. 이어서 `supabase/moderation.sql`도 실행해요(부적절한 표현 막기).
 5. 서버 함수: `npx supabase functions deploy apple-subscription --project-ref <프로젝트ID>`
 6. App Store Connect → 앱 정보 → App Store 서버 알림(버전 2)의 프로덕션·샌드박스 URL에 `https://<프로젝트ID>.supabase.co/functions/v1/apple-subscription`을 넣어요.
 7. `npm ci` → `VITE_ADMOB_TEST=1 npm run ios`로 새로 빌드해 TestFlight에 올리고 결제, 복원, 베이직 → 프리미엄 변경, 광고를 확인해요.
