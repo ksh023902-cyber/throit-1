@@ -4,3 +4,7 @@ project_id = "throit"
 [functions.apple-subscription]
 verify_jwt = false
 import_map = "./functions/apple-subscription/deno.json"
+
+# README의 배포 명령(--no-verify-jwt)과 같아요.
+[functions.translate]
+verify_jwt = false

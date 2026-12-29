@@ -1,11 +1,20 @@
 /** 다른 나라 사람이 쓴 필렛과 댓글을 보는 사람의 언어로 자동 번역해요.
  * 브라우저에 내장된 AI 번역(Chrome Translator API)이 준비돼 있으면 기기 안에서 번역하고,
- * 없으면 Google 번역으로 번역해요. 번역은 화면에만 보이고 원래 필렛은 바뀌지 않아요. */
+ * 없으면 Supabase의 translate 함수(supabase/functions/translate, 공식 Google Cloud Translation API)로 번역해요.
+ * 그 함수가 없으면 번역하지 않아요. 번역은 화면에만 보이고 원래 필렛은 바뀌지 않아요. */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { DiaryPage } from '../types';
 import { getLang, onLangChange } from './i18n.ts';
 
-const ENDPOINT = (import.meta.env?.VITE_TRANSLATE_URL as string | undefined) || 'https://translate.googleapis.com/translate_a/single';
+declare global { interface Window { __throitTranslateUrl?: string } }
+const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
+/** 번역 함수 주소와 함께 보낼 공개 키. 테스트에서는 window.__throitTranslateUrl로 바꿔요. */
+function endpoint(): { url: string; key?: string } | null {
+  if (typeof window !== 'undefined' && window.__throitTranslateUrl) return { url: window.__throitTranslateUrl };
+  if (env.VITE_TRANSLATE_URL) return { url: env.VITE_TRANSLATE_URL };
+  if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY && env.VITE_AUTH_DISABLED !== '1') return { url: `${env.VITE_SUPABASE_URL.replace(/\/$/, '')}/functions/v1/translate`, key: env.VITE_SUPABASE_ANON_KEY };
+  return null;
+}
 
 /** 번역할 언어: 브라우저 언어가 한국어·영어가 아니면 그 언어, 아니면 앱에서 고른 언어. */
 export function viewerLang(nav: { language?: string } | undefined = globalThis.navigator) {
@@ -46,19 +55,25 @@ async function onDevice(text: string, to: string): Promise<string | null> {
   } catch { noDevice = true; return null; }
 }
 
-/** 여러 글을 구분 기호로 이어 붙여 한 번에 번역해요(요청 수를 줄여요). */
-const SEP = '\n⁂\n';
+/** 서버(번역 함수)로 여러 글을 한 번에 번역해요. 함수가 없으면 원래 글을 그대로 돌려줘요. */
+let offline = false;
 async function online(texts: string[], to: string): Promise<string[]> {
-  const q = texts.join(SEP);
-  const url = `${ENDPOINT}?client=gtx&sl=auto&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(q)}`;
+  const ep = endpoint();
+  if (!ep || offline) return texts;
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (ep.key) { headers.apikey = ep.key; headers.authorization = `Bearer ${ep.key}`; }
   let res: Response | null = null;
-  for (let i = 0; i < 3 && !res?.ok; i++) { if (i) await new Promise(r => setTimeout(r, 600 * i)); res = await fetch(url).catch(() => null); }
+  for (let i = 0; i < 3 && !res?.ok; i++) {
+    if (i) await new Promise(r => setTimeout(r, 600 * i));
+    res = await fetch(ep.url, { method: 'POST', headers, body: JSON.stringify({ q: texts, target: to }) }).catch(() => null);
+    // 함수를 아직 배포하지 않았거나 키가 없으면 이번 방문 동안은 다시 묻지 않아요.
+    if (res && (res.status === 404 || res.status === 503)) { offline = true; return texts; }
+  }
   if (!res?.ok) throw new Error('translate failed');
-  const json = await res.json() as [[string, string][] | null, unknown, string];
-  if (String(json[2] || '').split('-')[0] === to || !json[0]) return texts;
-  const out = json[0].map(part => part[0]).join('').split(/\s*⁂\s*/);
+  const json = await res.json() as { translations?: { text: string; from?: string }[] };
+  const out = json.translations || [];
   if (out.length !== texts.length) throw new Error('translate split');
-  return out.map((s, i) => /\n/.test(texts[i]) ? s : s.trim());
+  return out.map((r, i) => (r.from || '').split('-')[0] === to ? texts[i] : r.text);
 }
 
 // 한꺼번에 너무 많이 요청하지 않도록 2개씩 차례로 보내요.
@@ -73,14 +88,14 @@ const cache = new Map<string, Promise<string>>();
 /** 글 여러 개를 번역해요. 같은 글은 한 번만 번역하고, 실패하면 원래 글을 돌려줘요(다음에 다시 시도). */
 export function translateTexts(texts: string[], to = viewerLang()): Promise<string[]> {
   const fresh = [...new Set(texts.filter(s => worthTranslating(s, to) && !cache.has(`${to}\n${s}`)))];
-  // 주소가 너무 길어지지 않게 나눠서 보내요.
+  // 번역 함수가 받는 양(글 50개, 5000자)을 넘지 않게 나눠서 보내요.
   const chunks: string[][] = []; let size = 0;
-  for (const s of fresh) { const n = encodeURIComponent(s).length; if (!chunks.length || size + n > 5000) { chunks.push([]); size = 0; } chunks.at(-1)!.push(s); size += n + 9; }
+  for (const s of fresh) { const n = Math.min(s.length, 4000); if (!chunks.length || size + n > 4500 || chunks.at(-1)!.length >= 40) { chunks.push([]); size = 0; } chunks.at(-1)!.push(s); size += n; }
   for (const chunk of chunks) {
     const job = limited(async () => {
       const device = await Promise.all(chunk.map(s => onDevice(s, to)));
       const rest = chunk.filter((_, i) => device[i] === null);
-      const net = !rest.length ? [] : await online(rest, to).catch(() => Promise.all(rest.map(s => online([s], to).then(([r]) => r))));
+      const net = !rest.length ? [] : await online(rest, to);
       return chunk.map((s, i) => device[i] ?? net[rest.indexOf(s)]);
     });
     chunk.forEach((s, i) => { const key = `${to}\n${s}`; const p = job.then(r => r[i]); p.catch(() => cache.delete(key)); cache.set(key, p); });
