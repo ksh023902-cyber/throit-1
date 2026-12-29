@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP on
 insert into auth.users (id) values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b'), ('00000000-0000-0000-0000-00000000000c');
 do $$ begin
-  if (select string_agg(plan || ':' || coalesce(comments_per_month::text, '-') || '/' || coalesce(posts_per_month::text, '-'), ' ' order by plan) from public.plan_limits) <> 'basic:10/10 free:10/10 premium:-/-' then raise exception 'unexpected default limits'; end if;
+  if (select string_agg(plan || ':' || coalesce(comments_per_month::text, '-') || '/' || coalesce(posts_per_month::text, '-'), ' ' order by plan) from public.plan_limits) <> 'basic:3/3 free:3/3 premium:-/-' then raise exception 'unexpected default limits'; end if;
 end $$;
 -- 아래 확인은 작은 숫자로 해요.
 update public.plan_limits set comments_per_month = 2, posts_per_month = 1 where plan in ('free', 'basic');
