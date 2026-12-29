@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 
 import { ArrowLeft, ArrowRight, Check, Feather, GripVertical, LayoutGrid, Move, PenLine, Plus, UserCog as SettingsIcon, X, Bookmark, EyeOff, Eye } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useMedia } from '../lib/storage';
+import { asSymbol } from '../lib/stickerLibrary';
 import { visiblePages } from '../lib/domain';
 import { PageCanvas } from '../components/PageCanvas';
 import { PageViewer } from '../components/PageViewer';
@@ -42,7 +43,7 @@ export function Bookshelf({onEdit,onSettings}:{onEdit:(page:DiaryPage,fresh?:boo
   <div className="sp-head">
    <span aria-hidden="true"/>
    <div className="sp-profile">
-    <div className="sp-avatar">{avatar?<img src={avatar} alt={t('내 프로필 사진')}/>:<span>✳</span>}</div>
+    <div className="sp-avatar">{avatar?<img src={avatar} alt={t('내 프로필 사진')}/>:<span>{asSymbol('✳')}</span>}</div>
     <h2 className="sp-handle">@{data.profile.handle}</h2>
     <div className="sp-actions"><button className="sp-btn" onClick={()=>setEditing(true)}><PenLine size={15}/> {t('프로필 편집')}</button></div>
     {data.profile.bio&&<p className="sp-bio">{data.profile.bio}</p>}

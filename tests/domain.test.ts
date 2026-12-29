@@ -117,3 +117,5 @@ test('deleting a posted fillet removes it everywhere, leaves a sync record, and 
 });
 import { isMediaUrl } from '../src/lib/domain.ts';
 test('sample pictures load on the website too, where paths start with ./',()=>{for(const id of ['/images/seeds/a.svg','./images/seeds/a.svg','https://x/y','blob:1'])assert.ok(isMediaUrl(id),id);for(const id of [undefined,'','3f2b6c1e-0000','.hidden'])assert.ok(!isMediaUrl(id),String(id));});
+import { asSymbol } from '../src/lib/stickerLibrary.ts';
+test('symbols iOS would draw as emoji are marked as plain text, only once',()=>{assert.equal(asSymbol('✳'),'✳\uFE0E');assert.equal(asSymbol('✈☁'),'✈\uFE0E☁\uFE0E');assert.equal(asSymbol('✳\uFE0E'),'✳\uFE0E');assert.equal(asSymbol('안녕 😀'),'안녕 😀');});

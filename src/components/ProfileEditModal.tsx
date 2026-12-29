@@ -3,6 +3,7 @@ import { useState, type ChangeEvent } from 'react';
 import { Camera, ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { storeMedia, useMedia } from '../lib/storage';
+import { asSymbol } from '../lib/stickerLibrary';
 import { hasBlockedText } from '../lib/moderation';
 import { Modal } from './Modal';
 import { PageCanvas } from './PageCanvas';
@@ -19,7 +20,7 @@ export function ProfileEditModal({ onClose, withLayout = false }: { onClose: () 
  const upload = async (e: ChangeEvent<HTMLInputElement>) => { const input = e.target, f = input.files?.[0]; if (!f) return; setBusy(true); try { setPhoto(await storeMedia(f)); } catch (err) { notify((err as Error).message); } finally { setBusy(false); input.value = ''; } };
  const save = () => { if (hasBlockedText(handle, bio)) { notify(t('쓸 수 없는 표현이 있어요.')); return; } const profile = { ...data.profile, handle: handle.trim().replace(/^@/, ''), bio, photo }; if (withLayout) saveShelf(profile, { pageOrder, hiddenPageIds: hidden }); else updateProfile(profile); onClose(); };
  return <Modal title={t('프로필 편집')} onClose={onClose}><form onSubmit={e => { e.preventDefault(); if (handle.trim()) save(); }}>
-  <label className="avatar-upload">{draftAvatar ? <img src={draftAvatar} alt={t('프로필 사진 미리보기')} /> : <span>✳</span>}<span className="camera-badge"><Camera size={16} /></span><input type="file" accept="image/*" aria-label={t('프로필 사진 변경')} onChange={e => void upload(e)} /></label>
+  <label className="avatar-upload">{draftAvatar ? <img src={draftAvatar} alt={t('프로필 사진 미리보기')} /> : <span>{asSymbol('✳')}</span>}<span className="camera-badge"><Camera size={16} /></span><input type="file" accept="image/*" aria-label={t('프로필 사진 변경')} onChange={e => void upload(e)} /></label>
   <label className="field">{t('아이디')}<input aria-label={t('프로필 아이디')} required pattern="[A-Za-z0-9_.가-힣]+" maxLength={24} value={handle} onChange={e => setHandle(e.target.value)} title={t('한글, 영문, 숫자, 마침표와 밑줄을 사용할 수 있어요.')} /></label>
   <label className="field">{t('한 줄 소개')}<input aria-label={t('한 줄 소개')} maxLength={70} value={bio} onChange={e => setBio(e.target.value)} /></label>
   {withLayout && <fieldset className="shelf-layout"><legend>{t('필렛 배치')} {pageOrder.length}</legend><p className="quiet">{t('위아래 화살표로 책장에 놓일 순서를 바꾸고, 눈 모양으로 숨겨요. 숨긴 필렛은 피드에도 보이지 않아요.')} {t('책장의 ‘위치 옮기기’에서는 필렛을 끌어서 옮길 수 있어요.')}</p>

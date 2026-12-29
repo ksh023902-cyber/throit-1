@@ -11,6 +11,7 @@
 | 2026-12-29 | Muse | src/components/ProfileEditModal.tsx, src/lib/store.tsx | 프로필 편집 크래시 방지, 사진 업로드 재선택, 저장 재시도 후 동기화 예약 | cabf848 |
 | 2026-12-29 | Muse | WORKLOG.md, AGENTS.md | AI 협업 작업 기록·규칙 파일 신설 | 3b3bfec |
 | 2026-12-29 | Claude | WORKLOG.md, CLAUDE.md | 대화 칸 추가, Claude가 AGENTS.md 규칙을 자동으로 읽도록 연결 | (이 커밋) |
+| 2026-12-30 | Claude | src/lib/stickerLibrary.ts, src/components/PageCanvas.tsx, StickerLibraryItem.tsx, ProfileEditModal.tsx, src/screens/Bookshelf.tsx | iOS에서 기본 프로필 그림과 ✳ ✈ ☁ 스티커가 이모지로 보이던 문제 수정 | (이 커밋) |
 
 ## 대기 중
 
