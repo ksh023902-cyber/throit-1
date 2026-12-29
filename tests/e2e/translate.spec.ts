@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 test('feed translates posts written in another language, and the toggle shows the original again',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>localStorage.setItem('throit-language','en'));
- let calls=0;await page.route(/translate\.googleapis\.com/,r=>{calls++;const q=new URL(r.request().url()).searchParams.get('q')||'';r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify([[[q.split('\n⁂\n').map(x=>`EN:${x}`).join('\n⁂\n'),q]],null,'ko'])});});
+ await page.addInitScript(()=>{localStorage.setItem('throit-language','en');(window as any).__throitTranslateUrl='https://translate.test/functions/v1/translate';});
+ let calls=0;await page.route(/translate\.test/,r=>{if(r.request().method()==='OPTIONS')return r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});calls++;const {q,target}=r.request().postDataJSON() as {q:string[];target:string};expect(target).toBe('en');r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({translations:q.map(x=>({text:`EN:${x}`,from:'ko'}))})});});
  await page.goto('/');
  const pin=page.locator('.feed-pin').filter({hasText:'엔딩 크레딧까지 앉아 있었다'});
  await expect(pin.getByText('EN:엔딩 크레딧까지 앉아 있었다')).toBeVisible();expect(calls).toBeGreaterThan(0);
@@ -11,6 +11,10 @@ test('feed translates posts written in another language, and the toggle shows th
  await pin.locator('.paper').click();const viewer=page.getByRole('dialog');await expect(viewer.getByRole('heading',{level:2}).filter({hasText:'EN:'})).toBeVisible();
  await viewer.getByRole('button',{name:'Show original'}).click();await expect(viewer.getByRole('heading',{level:2}).filter({hasText:'EN:'})).toHaveCount(0);
  expect(errors).toEqual([]);});
-test('Korean posts are not sent for translation when the app is in Korean',async({page})=>{const sent:string[]=[];await page.route(/translate\.googleapis\.com/,r=>{sent.push(new URL(r.request().url()).searchParams.get('q')||'');void r.abort();});
+test('Korean posts are not sent for translation when the app is in Korean',async({page})=>{const sent:string[]=[];await page.addInitScript(()=>{(window as any).__throitTranslateUrl='https://translate.test/functions/v1/translate';});await page.route(/translate\.test/,r=>{sent.push(r.request().postData()||'');void r.abort();});
  await page.goto('/');await expect(page.locator('.feed-pin').first()).toBeVisible();await page.waitForTimeout(800);
  await expect(page.getByRole('button',{name:'원문 보기'})).toHaveCount(0);expect(sent.filter(q=>/[가-힣]/.test(q))).toEqual([]);});
+
+test('without a translation server nothing is sent to an unofficial translator and posts stay as written',async({page})=>{const outside:string[]=[];page.on('request',r=>{if(/translat/.test(new URL(r.url()).hostname))outside.push(r.url());});
+ await page.addInitScript(()=>localStorage.setItem('throit-language','en'));await page.goto('/');await expect(page.locator('.feed-pin').first()).toBeVisible();await page.waitForTimeout(800);
+ expect(outside).toEqual([]);await expect(page.getByRole('button',{name:'Show original'})).toHaveCount(0);});
