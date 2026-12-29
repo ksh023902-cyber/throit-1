@@ -19,6 +19,16 @@
 			</array>
 		</dict>
 	</array>
+	<!-- 구글이 공개한 테스트용 AdMob 앱 ID예요. 출시 전에 내 AdMob 앱 ID로 바꿔요. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>

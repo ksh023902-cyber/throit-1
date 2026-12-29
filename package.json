@@ -6,16 +6,19 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && node scripts/build.mjs",
-    "test": "node --experimental-strip-types --test tests/domain.test.ts",
+    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/apple.test.ts",
+    "test:sql": "tests/server/sql.sh",
     "test:e2e": "playwright test",
     "ios:sync": "npm run build && cap sync ios",
     "ios": "npm run ios:sync && cap open ios"
   },
   "dependencies": {
+    "@capacitor-community/admob": "9.1.2",
     "@capacitor/app": "^9.0.2",
     "@capacitor/browser": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
+    "@capgo/native-purchases": "9.0.1",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^0.468.0",
     "onnxruntime-web": "^1.21.0",
@@ -24,10 +27,12 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
+    "@peculiar/x509": "3.1.0",
     "@playwright/test": "^1.51.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "reflect-metadata": "0.2.2",
     "typescript": "~5.7.2",
     "vite": "^6.0.5"
   }

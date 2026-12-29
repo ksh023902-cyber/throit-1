@@ -7,7 +7,8 @@ import { deleteState, readState, writeState } from './storage';
 import { useAuth } from './auth';
 import { stampChanges } from './syncMerge';
 import { startSync } from './sync';
-import { setSubscriber } from './subscription';
+import { forgetPlan, refreshPlan, useSubscription } from './subscription';
+import { watchPurchases } from './purchases';
 import { arrangeShelf, newPage, publishPage, uid, type ShelfLayout } from './domain';
 /** device: 이 기기에만 저장, cloud: 구독자라 서버에 보관하고 기기끼리 맞춰요. */
 export type StorageMode='checking'|'device'|'cloud';
@@ -17,11 +18,13 @@ export function StoreProvider({children}:{children:ReactNode}) {const [data,setD
  // 계정마다 이 기기 안에서 따로 저장해요. 로그인 확인 중(null)에는 기다려요.
  const auth=useAuth();const account=auth.status==='loading'?null:auth.status==='signedIn'&&auth.user?auth.user.uid:'';const key=account?`app:${account}`:'app';const keyRef=useRef(key);
  const [storageMode,setStorageMode]=useState<StorageMode>('device');const syncRef=useRef<ReturnType<typeof startSync>|null>(null);
- useEffect(()=>{if(account===null)return;let active=true;setReady(false);setStorageMode(account?'checking':'device');setSubscriber(null);
+ useEffect(()=>{if(account===null)return;let active=true;setReady(false);setStorageMode(account?'checking':'device');forgetPlan();
   void queue.current.catch(()=>{}).then(()=>loadAccount(key,account)).then(saved=>{if(!active)return;keyRef.current=key;const next=saved?.version===1?withCurrentSeeds(saved):initialData();ref.current=next;setData(next);setReady(true);
-   if(account){const s=startSync(account,{get:()=>ref.current,apply:d=>{if(!active)return Promise.resolve();return persist(d);},onActive:on=>{if(active){setStorageMode(on?'cloud':'device');setSubscriber(on);}}});syncRef.current=s;}
+   if(account){const s=startSync(account,{get:()=>ref.current,apply:d=>{if(!active)return Promise.resolve();return persist(d);},onActive:on=>{if(active)setStorageMode(on?'cloud':'device');}});syncRef.current=s;void refreshPlan().then(watchPurchases);}
   }).catch(()=>{if(active){keyRef.current=key;setError(t('기기 저장소를 열지 못했어요. 브라우저의 저장소 설정을 확인해주세요.'));setReady(true);}});
   return()=>{active=false;syncRef.current?.stop();syncRef.current=null;};},[account,key]);
+ // 구독을 사거나 끝나면 서버 보관을 바로 켜고 꺼요.
+ const plan=useSubscription().info?.plan;useEffect(()=>{if(plan)syncRef.current?.recheck();},[plan]);
  useEffect(()=>{if(notice){const timer=setTimeout(()=>notify(''),2600);return()=>clearTimeout(timer);}},[notice]);
  const persist=(next:AppData)=>{ref.current=next;setData(next);setSaving(true);pending.current++;const k=keyRef.current;const task=queue.current.catch(()=>{}).then(()=>writeState(next,k));queue.current=task;task.then(()=>setError('')).catch(()=>setError(t('저장하지 못했어요. 저장 공간을 확보한 뒤 다시 저장해주세요. 현재 화면의 내용은 유지됩니다.'))).finally(()=>{pending.current--;if(!pending.current)setSaving(false);});return task;};
  const change=(fn:(d:AppData)=>AppData)=>{const task=persist(stampChanges(ref.current,fn(ref.current)));void task.then(()=>syncRef.current?.changed()).catch(()=>{});return task;};

@@ -24,8 +24,8 @@ type Meta = { cursor?: string; pushed: Record<string, string>; uploaded: string[
 export type SyncHooks = { get: () => AppData; apply: (d: AppData) => Promise<void>; onActive?: (on: boolean) => void };
 const PUSH_DELAY = 2500, PULL_EVERY = 30_000;
 
-/** 계정 하나의 동기화를 시작해요. 구독자가 아니면 아무것도 하지 않아요. 멈출 함수와 '바뀌었어요' 알림 함수를 돌려줘요. */
-export function startSync(uid: string, hooks: SyncHooks): { stop: () => void; changed: () => void } {
+/** 계정 하나의 동기화를 시작해요. 프리미엄이 아니면 아무것도 하지 않아요. 멈출 함수와 '바뀌었어요' 알림 함수를 돌려줘요. */
+export function startSync(uid: string, hooks: SyncHooks): { stop: () => void; changed: () => void; recheck: () => void } {
   let stopped = false, active = false, pushTimer = 0, pullTimer = 0, queue: Promise<void> = Promise.resolve();
   const metaKey = `sync:${uid}`;
   let meta: Meta = { pushed: {}, uploaded: [] };
@@ -59,24 +59,28 @@ export function startSync(uid: string, hooks: SyncHooks): { stop: () => void; ch
     await saveMeta();
   });
   const sync = () => { void pull().then(push); };
+  const unlisten = () => { clearInterval(pullTimer); document.removeEventListener('visibilitychange', onWake); window.removeEventListener('online', sync); window.removeEventListener('focus', onWake); };
   const onWake = () => { if (document.visibilityState === 'visible') sync(); };
 
-  void (async () => {
-    meta = { pushed: {}, uploaded: [], ...(await readState<Meta>(metaKey).catch(() => undefined)) };
+  const check = async () => {
     const a = await loadSync(); if (stopped) return;
     if (!a) { hooks.onActive?.(false); return; }
     // 확인하지 못하면(인터넷 끊김) 저장 방식을 정하지 않고 다음 기회에 다시 확인해요.
     const sub = await a.isSubscriber(uid).catch(() => null);
     if (stopped || sub === null) return;
+    if (sub === active) { if (!sub) hooks.onActive?.(false); return; }
     active = sub;
     hooks.onActive?.(active);
-    if (!active) return;
+    if (!active) { unlisten(); return; }
     sync();
     pullTimer = window.setInterval(onWake, PULL_EVERY);
     document.addEventListener('visibilitychange', onWake); window.addEventListener('online', sync); window.addEventListener('focus', onWake);
-  })();
+  };
+  const ready = (async () => { meta = { pushed: {}, uploaded: [], ...(await readState<Meta>(metaKey).catch(() => undefined)) }; await check(); })();
   return {
-    stop: () => { stopped = true; clearTimeout(pushTimer); clearInterval(pullTimer); document.removeEventListener('visibilitychange', onWake); window.removeEventListener('online', sync); window.removeEventListener('focus', onWake); },
+    stop: () => { stopped = true; clearTimeout(pushTimer); unlisten(); },
+    /** 구독이 바뀌었을 때: 프리미엄인지 다시 확인해서 동기화를 켜거나 꺼요. */
+    recheck: () => { void ready.then(check); },
     changed: () => { if (!active || stopped) return; clearTimeout(pushTimer); pushTimer = window.setTimeout(() => void push(), PUSH_DELAY); },
   };
 }

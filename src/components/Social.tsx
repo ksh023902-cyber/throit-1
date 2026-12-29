@@ -1,11 +1,10 @@
 import { t } from '../lib/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Ban, Flag, Heart, Languages, MessageCircle, Send, Trash2 } from 'lucide-react';
-import { useAuth } from '../lib/auth';
+import { requireLogin, useAuth } from '../lib/auth';
 import { useStore } from '../lib/store';
 import { fetchComments, isHiddenBySocial, loadFollow, postComment, removeComment, reportContent, socialError, toggleBlock, toggleFollow, toggleLike, useAuthor, useSocial, type Report, type ReportReason, type SocialComment } from '../lib/social';
 import { Modal } from './Modal';
-import { requireSubscriber, subscriptionsOn, useSubscription } from '../lib/subscription';
 import { AuthorAvatar } from './AuthorProfile';
 import { useTranslatedText } from '../lib/translate';
 
@@ -44,8 +43,8 @@ export function CommentsSheet({postId,onClose}:{postId:string;onClose:()=>void})
  const {notify}=useStore();const auth=useAuth();const [list,setList]=useState<SocialComment[]|null>(null),[text,setText]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  useEffect(()=>{let live=true;fetchComments(postId).then(l=>{if(live)setList(l);}).catch(()=>{if(live){setList([]);setFailed(true);}});return()=>{live=false;};},[postId]);
  const submit=async(e:FormEvent)=>{e.preventDefault();if(!text.trim()||busy)return;setBusy(true);try{const c=await postComment(postId,text);if(c){setList(l=>[...(l||[]),c]);setText('');}}catch{notify(socialError());}finally{setBusy(false);}};
- const uid=auth.user?.uid;const sub=useSubscription().subscriber;const {blocked,reported}=useSocial();const shown=list?.filter(c=>c.userId===uid||!isHiddenBySocial({blocked,reported},c.id,c.userId));const canWrite=auth.status==='signedIn'&&(sub===true||!subscriptionsOn());
- const ask=(e:{preventDefault:()=>void;currentTarget:HTMLInputElement})=>{if(canWrite)return;e.preventDefault();e.currentTarget.blur();requireSubscriber();};
+ const uid=auth.user?.uid;const {blocked,reported}=useSocial();const shown=list?.filter(c=>c.userId===uid||!isHiddenBySocial({blocked,reported},c.id,c.userId));const canWrite=auth.status==='signedIn';
+ const ask=(e:{preventDefault:()=>void;currentTarget:HTMLInputElement})=>{if(canWrite)return;e.preventDefault();e.currentTarget.blur();requireLogin();};
  return <Modal title={t('댓글')} onClose={onClose}><div className="comments">
   {shown&&shown.length>0&&<ul>{shown.map(c=><CommentRow key={c.id} c={c} onDelete={uid===c.userId?()=>{void removeComment(c).then(()=>setList(l=>(l||[]).filter(x=>x.id!==c.id))).catch(()=>notify(socialError()));}:undefined}/>)}</ul>}{failed&&<p className="quiet center">{t('댓글을 불러오지 못했어요.')}</p>}
   <form className="comment-form" onSubmit={submit}><input aria-label={t('댓글 쓰기')} placeholder={t('댓글 달기')} value={text} maxLength={500} readOnly={!canWrite} onPointerDown={ask} onFocus={ask} onChange={e=>setText(e.target.value)}/><button className="icon-btn" type="submit" aria-label={t('댓글 올리기')} disabled={busy||!text.trim()}><Send size={18}/></button></form>
