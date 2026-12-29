@@ -310,6 +310,9 @@ html,body,.app-shell{background:#000;color:var(--ink)}
 :root{--sat:env(safe-area-inset-top,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px)}
 #root{padding-top:var(--sat);padding-left:var(--sal);padding-right:var(--sar)}
 .app-shell{min-height:calc(100dvh - var(--sat))}
+/* 스크롤한 내용이 상태 표시줄(시계·노치) 뒤로 비치지 않게 가려요. */
+body::before{content:'';position:fixed;inset:0 0 auto;height:var(--sat);background:#000;z-index:50;pointer-events:none}
+.sp-grid-bar.arranging{top:var(--sat)}
 .editor-cancel{top:calc(14px + var(--sat));right:calc(16px + var(--sar))}
 .modal-shade{padding-top:calc(22px + var(--sat))}.story-shade{padding-top:calc(24px + var(--sat))}
 .modal.full{min-height:calc(100dvh - var(--sat))}

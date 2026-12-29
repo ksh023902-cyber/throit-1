@@ -23,6 +23,14 @@ const fail = (e: AuthError) => Object.assign(new Error(e.message), { code: e.cod
 /** 로그인·메일 링크가 돌아올 사이트 첫 화면 주소(throit.com처럼 루트에 있든, 하위 경로에 있든 맞게). */
 const home = () => isNative() ? webHome() : new URL(import.meta.env.BASE_URL || '/', location.href.split(/[?#]/)[0]).href;
 
+/** 로그인 화면을 열기 전에 Supabase 설정이 끝났는지 확인해요. 빠져 있으면 오류 코드만 보이는 화면 대신 앱 안에서 알려줘요. */
+const ensureProvider = async (url: string) => {
+  const check = await fetch(url, { redirect: 'manual' }).catch(() => null);
+  if (!check || check.type === 'opaqueredirect' || check.status < 400) return;
+  const body = await check.json().catch(() => ({})) as { msg?: string; error_description?: string };
+  throw authError(body.msg || body.error_description || 'provider error');
+};
+
 export function createSupabaseAuth(): AuthAdapter {
   // 메일 링크(가입 확인)로 들어왔는지 알려고, Supabase가 주소를 지우기 전에 읽어 둬요.
   const cameWithCode = new URLSearchParams(location.search).has('code');
@@ -57,6 +65,7 @@ export function createSupabaseAuth(): AuthAdapter {
         // iOS 앱: Safari 보기로 로그인하고 com.throit.app://auth-callback?code=… 로 돌아오면 세션으로 바꿔요.
         const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: NATIVE_CALLBACK, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
         if (error) throw authError(error.message);
+        await ensureProvider(data.url);
         const back = new URL(await openAuthSession(data.url));
         const q = new URLSearchParams(back.search + '&' + back.hash.replace(/^#/, ''));
         const err = q.get('error_description') || q.get('error'); if (err) throw authError(err);
@@ -69,13 +78,7 @@ export function createSupabaseAuth(): AuthAdapter {
       const redirectTo = home();
       const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
       if (error) { sessionStorage.removeItem(PENDING); throw authError(error.message); }
-      // 넘어가기 전에 Supabase 설정이 끝났는지 확인해요. 설정이 빠져 있으면 Supabase가 이상한 글만 보여주는 화면으로 가지 않고, 여기서 알려줘요.
-      const check = await fetch(data.url, { redirect: 'manual' }).catch(() => null);
-      if (check && check.type !== 'opaqueredirect' && check.status >= 400) {
-        sessionStorage.removeItem(PENDING);
-        const body = await check.json().catch(() => ({})) as { msg?: string; error_description?: string };
-        throw authError(body.msg || body.error_description || 'provider error');
-      }
+      try { await ensureProvider(data.url); } catch (e) { sessionStorage.removeItem(PENDING); throw e; }
       location.assign(data.url);
       return null; // 구글·애플 화면으로 넘어가요. 돌아오면 redirectResult가 결과를 알려줘요.
     },

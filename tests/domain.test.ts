@@ -6,6 +6,7 @@ test('publish creates an independent snapshot, drafts stay out of discovery',()=
 test('rank recommendations by shared saved tags, with saved entries last',()=>{const d=initialData();assert.equal(recommendPages(d.published,['seed-movie'])[0].id,'seed-music');assert.equal(recommendPages(d.published,['seed-movie']).at(-1)?.id,'seed-movie');});
 test('search title, tags, body and text elements; require all query terms',()=>{const d=initialData();assert.equal(searchPages(d.published,'#소설')[0].id,'seed-novel');assert.equal(searchPages(d.published,'해안도로')[0].id,'seed-travel');assert.equal(searchPages(d.published,'충분해')[0].id,'seed-worry');assert.equal(searchPages(d.published,'작은 오븐')[0].id,'seed-cafe');assert.equal(searchPages(d.published,'소설 해안도로').length,0);assert.deepEqual(tagsFrom('#일상, 일상 #밤'),['일상','밤']);});
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { fontOf, googleFontsUrl, textFonts } from '../src/lib/fonts.ts';
 test('text fonts: unknown or missing fonts fall back to the pen handwriting, and every font is loaded by the stylesheet',()=>{assert.equal(fontOf(undefined).family,'Nanum Pen Script');assert.equal(fontOf('없는 글꼴').id,'pen');assert.ok(textFonts.length>=12);assert.equal(new Set(textFonts.map(f=>f.id)).size,textFonts.length);const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');assert.ok(css.includes(`@import url('${googleFontsUrl()}')`));});
 test('every sample page has its own look, and old devices get the new samples without losing my pages',()=>{const topics=seedPages.flatMap(p=>p.tags);assert.ok(['영화','소설','고민','여행','음악','카페','공부'].every(t=>topics.includes(t)));assert.equal(new Set(seedPages.map(p=>p.backgroundAssetId)).size,seedPages.length);const old=initialData();old.published=[{...old.published[0],id:'seed-tea',authorId:'slow.sunday'}];const mine=publishPage(old,{...newPage('my-diary','me'),title:'내 필렛'});mine.savedIds=['seed-tea','seed-movie'];const next=withCurrentSeeds(mine);assert.deepEqual(next.published.map(p=>p.id).slice(1),seedPages.map(p=>p.id));assert.equal(next.published[0].title,'내 필렛');assert.deepEqual(next.savedIds,['seed-movie']);});
@@ -18,7 +19,7 @@ import { readdirSync } from 'node:fs';
 import { en, t, setLang } from '../src/lib/i18n.ts';
 test('every Korean UI string has an English translation, and t() fills placeholders',()=>{
  const root=new URL('../src/',import.meta.url),skip=/seed\.ts$|domain\.ts$|i18n\.ts$/,missing:string[]=[];
- const walk=(dir:URL):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(`${e.name}/`,dir)):/\.tsx?$/.test(e.name)?[new URL(e.name,dir).pathname]:[]);
+ const walk=(dir:URL):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(`${e.name}/`,dir)):/\.tsx?$/.test(e.name)?[fileURLToPath(new URL(e.name,dir))]:[]);
  for(const file of walk(root).filter(f=>!skip.test(f)))for(let line of readFileSync(file,'utf8').split('\n')){
   if(/^\s*(\/\*\*|\*|\/\/)/.test(line))continue;
   line=line.replace(/\/\*.*?\*\//g,'').replace(/pattern="[^"]*"/g,'').replace(/\['일상'[^\]]*\]/g,'');
