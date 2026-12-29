@@ -113,7 +113,7 @@ test('a fillet opened from the feed shows the page, then its title, then hashtag
 });
 
 test('signed in without a subscription: liking or starting a comment opens the subscribe window', async ({ page }) => {
-  await page.addInitScript(() => { (window as any).__free = true; });
+  await page.addInitScript(() => { (window as any).__free = true; (window as any).__throitSubscriptions = true; });
   await page.addInitScript(mockSocial, true);
   await page.goto('/');
   const sub = page.getByRole('dialog', { name: 'throit 구독' });
@@ -162,4 +162,24 @@ test('settings has terms, privacy and contact links, and the sign-up tab has the
   await expect(page.getByRole('link', { name: '문의하기' })).toHaveAttribute('href', /^mailto:/);
   await page.getByRole('tab', { name: '회원가입' }).click();
   await expect(page.getByRole('checkbox', { name: /동의/ })).not.toBeChecked();
+});
+
+test('first release has no subscriptions: a free account can like and comment, and nothing mentions subscribing', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__free = true; });
+  await page.addInitScript(mockSocial, true);
+  await page.goto('/');
+  const s = slide(page);
+  await s.getByRole('button', { name: '좋아요 (0)' }).click();
+  await expect(s.getByRole('button', { name: '좋아요 취소 (1)' })).toBeVisible();
+  await s.getByRole('button', { name: '댓글 보기 (0)' }).click();
+  const sheet = page.getByRole('dialog', { name: '댓글' });
+  await sheet.getByRole('textbox', { name: '댓글 쓰기' }).fill('무료로도 댓글');
+  await sheet.getByRole('button', { name: '댓글 올리기' }).click();
+  await expect(sheet.getByText('무료로도 댓글')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'throit 구독' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: '닫기' }).click();
+  await page.getByRole('navigation', { name: '하단 메뉴' }).getByRole('button', { name: '책장', exact: true }).click();
+  await page.getByRole('button', { name: '설정 열기' }).click();
+  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
+  await expect(page.locator('.settings-screen')).not.toContainText('구독');
 });

@@ -1,4 +1,5 @@
 import { BadgeCheck, ChevronLeft, ChevronRight, Check, Cloud, ExternalLink, FileText, LogOut, Mail, ShieldCheck, Smartphone, Sparkles, UserRound } from 'lucide-react';
+import { subscriptionsOn } from '../lib/subscription';
 import { CONTACT_EMAIL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SubscribeModal } from '../components/SubscribeModal';
 import { useState, type FormEvent } from 'react';
@@ -180,6 +181,7 @@ export function StorageNotice() {
 /** 구독: 무료면 구독하기(누르면 혜택 창), 구독자면 구독 중. */
 function SubscriptionRow() {
   const { account, storageMode } = useStore(); const [open, setOpen] = useState(false);
+  if (!subscriptionsOn()) return null;
   if (!account || storageMode === 'checking') return null;
   return <fieldset className="settings-group">
     <legend>{t('구독')}</legend>

@@ -127,3 +127,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 - 필렛 보기·댓글·다른 사람 프로필의 깃발 버튼으로 신고(스팸·부적절한 내용·괴롭힘·기타)하고 글쓴이를 차단해요. 신고한 필렛·댓글과 차단한 사람의 필렛·댓글은 바로 안 보여요.
 - 표는 `supabase/social.sql`의 `reports`, `blocks`예요. 신고는 Supabase Table Editor → `reports`에서 확인하고(App Store 규정상 24시간 안에), 지운 뒤 `status`를 `removed`로 바꿔요.
 - 개인정보처리방침 `public/privacy.html`, 이용약관 `public/terms.html`(https://throit.com/privacy.html, /terms.html). 연락처는 `src/lib/legal.ts`와 두 페이지의 `support@throit.com`이에요.
+
+## 구독 (첫 버전에서는 꺼 둠)
+
+첫 App Store 버전은 구독 없이 내요. `src/lib/subscription.ts`의 `SUBSCRIPTIONS_LAUNCHED`가 `false`인 동안 구독 창과 설정의 구독 줄이 보이지 않고, 좋아요·댓글은 로그인만 하면 쓸 수 있어요. 구독을 시작할 때 `true`로 바꾸고, 약관(`public/terms.html`)과 개인정보처리방침(`public/privacy.html`)에 구독·결제 내용을 다시 넣으세요. 테스트는 `window.__throitSubscriptions = true`로 구독을 켠 상태를 확인해요.
