@@ -138,7 +138,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 | 서버 저장·기기 간 동기화 | 없음 | 없음 | 있음 |
 
 - 결제는 애플 인앱결제(`src/lib/purchases.ts`, `@capgo/native-purchases`)이고 iOS 앱 안에서만 돼요. 서버 함수 `supabase/functions/apple-subscription`이 애플 서명을 확인해 `subscriptions` 표에 적고, 갱신·해지·환불도 애플이 이 함수로 알려줘요.
-- **가격**은 App Store Connect에서만 정해요. 앱은 거기서 받은 현지 가격을 보여줘요.
+- **가격**은 베이직 월 1,000원, 프리미엄 월 4,900원이에요. App Store Connect에서만 정해요. 앱은 거기서 받은 현지 가격을 보여줘요.
 - **월 한도**는 `plan_limits` 표의 숫자예요(무료·베이직은 댓글 3개, 게시물 3개로 시작, null이면 무제한). 앱을 다시 올리지 않고 SQL로 바꿔요: `update public.plan_limits set comments_per_month = 30, posts_per_month = 10 where plan in ('free', 'basic');`
 - 달은 한국 시간으로 1일에 바뀌고, 지운 댓글·게시물도 센 채로 남아요. 이미 올린 필렛을 고쳐 올리는 건 세지 않아요.
 - 테스트: `npm test`(서명 확인), `npm run test:sql`(한도·권한, Postgres 필요), `tests/e2e/subscription.spec.ts`(화면).
@@ -148,7 +148,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 `<프로젝트ID>`는 Supabase 주소 `https://<프로젝트ID>.supabase.co`의 앞부분이에요.
 
 1. App Store Connect → 비즈니스: 유료 앱 계약, 세금, 은행 정보를 등록해요. 처리에 며칠 걸릴 수 있고, 끝나기 전에는 상품과 가격이 앱에 안 나와요.
-2. App Store Connect → 앱 → 구독: 그룹 하나(`throit`)에 1개월 상품 두 개를 만들어요. 등급은 프리미엄이 1, 베이직이 2예요. 상품 ID는 `com.throit.app.premium.monthly`, `com.throit.app.basic.monthly`(`src/lib/plans.ts`). 가격, 한국어·영어 이름, 심사용 구독 창 캡처를 넣어요.
+2. App Store Connect → 앱 → 구독: 그룹 하나(`throit`)에 1개월 상품 두 개를 만들어요. 등급은 프리미엄이 1, 베이직이 2예요. 상품 ID는 `com.throit.app.premium.monthly`, `com.throit.app.basic.monthly`(`src/lib/plans.ts`). 가격(프리미엄 4,900원, 베이직 1,000원), 한국어·영어 이름, 심사용 구독 창 캡처를 넣어요.
 3. AdMob: iOS 앱과 배너 광고 단위를 만들고, 앱 ID는 `ios/App/App/Info.plist`의 `GADApplicationIdentifier`에(지금은 구글 테스트 ID), 배너 ID는 `.env.local`의 `VITE_ADMOB_BANNER_ID`에 넣어요. 배너 ID가 비어 있으면 광고가 안 떠요. [구글 안내](https://developers.google.com/admob/ios/quick-start)의 SKAdNetwork 목록도 Info.plist에 채워요. 광고 동의가 필요한 지역(유럽 등)에서는 광고가 안 떠요.
 4. Supabase SQL Editor에서 `supabase/subscriptions.sql`을 실행해요(`social.sql` 다음). 이때부터 웹에서도 월 한도가 적용돼요.
 5. 서버 함수: `npx supabase functions deploy apple-subscription --project-ref <프로젝트ID>`
