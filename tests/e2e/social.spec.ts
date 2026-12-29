@@ -206,6 +206,7 @@ test('my posted fillet can be deleted after one confirmation, from the editor an
   await tiles.first().click();
   // 취소하면 그대로 있어요
   await page.getByRole('button', { name: '필렛 삭제' }).click();
+  await page.screenshot({ path: 'test-results/screenshots/delete-fillet.png' });
   await ask.getByRole('button', { name: '취소' }).click();
   await expect(ask).toBeHidden();
   // 서버에서 지우지 못하면 이 기기에서도 지우지 않아요
@@ -223,8 +224,8 @@ test('my posted fillet can be deleted after one confirmation, from the editor an
   await postOne(page, '둘째 필렛');
   await expect.poll(async () => (await calls(page, 'post')).length).toBe(2);
   await page.getByRole('button', { name: '피드', exact: true }).click();
-  const mine = page.locator('.feed-pin').filter({ hasText: '둘째 필렛' });
-  await mine.getByRole('button', { name: /크게 보기$/ }).click();
+  const mine = page.getByRole('button', { name: '둘째 필렛 크게 보기' });
+  await mine.click();
   await page.getByRole('dialog', { name: '둘째 필렛' }).getByRole('button', { name: '필렛 삭제' }).click();
   await ask.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

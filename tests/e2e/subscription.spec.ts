@@ -15,7 +15,7 @@ const mock = (o: Opts) => {
     redeem: async (list: string[]) => { log.push(['redeem', list]); const r = o.redeem || 'ok'; if (r === 'ok') plan = list[0].split(':')[1] as any; return r; },
   };
   if (o.store !== false) w.__throitStore = {
-    prices: async () => ({ basic: '₩1,000', premium: '₩2,000' }),
+    prices: async () => ({ basic: '₩1,000', premium: '₩4,900' }),
     buy: async (id: string, account: string) => { log.push(['buy', id, account]); return w.__cancel ? null : { jws: `jws:${id.split('.')[3]}`, account }; },
     owned: async (ask: boolean) => ask ? [{ jws: 'jws:premium', account: '' }] : [{ jws: 'jws:premium', account: 'someone-else' }],
     onUpdate: () => {}, manage: async () => { log.push(['manage']); },
@@ -44,7 +44,7 @@ test('free: buy premium in the app; ads go away, cloud storage turns on, and set
   const row = await settings(page); await expect.poll(() => lastAd(page)).toBe('no-ad');
   await row.getByRole('button', { name: '구독하기' }).click();
   const d = dialog(page);
-  await expect(d.getByRole('radio', { name: '베이직' })).toContainText('₩1,000 / 월'); await expect(d.getByRole('radio', { name: '프리미엄' })).toContainText('₩2,000 / 월');
+  await expect(d.getByRole('radio', { name: '베이직' })).toContainText('₩1,000 / 월'); await expect(d.getByRole('radio', { name: '프리미엄' })).toContainText('₩4,900 / 월');
   await expect(d.getByRole('link', { name: '이용약관' })).toBeVisible(); await expect(d.getByRole('link', { name: '개인정보처리방침' })).toBeVisible();
   await page.screenshot({ path: 'test-results/screenshots/subscribe-plans.png' });
   await d.getByRole('button', { name: '구독하기' }).click(); await expect(d).toBeHidden();

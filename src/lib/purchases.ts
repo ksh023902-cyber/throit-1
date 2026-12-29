@@ -6,7 +6,7 @@ import { redeem } from './subscription';
 
 type Owned = { jws: string; account: string };
 export type StoreAdapter = {
-  /** 요금제별 현지 가격(예: ₩1,900) */
+  /** 요금제별 현지 가격(예: ₩1,000) */
   prices: () => Promise<Partial<Record<PaidPlan, string>>>;
   /** 결제한 정보. 사용자가 취소했거나 승인을 기다리는 중이면 null */
   buy: (productId: string, account: string) => Promise<Owned | null>;
