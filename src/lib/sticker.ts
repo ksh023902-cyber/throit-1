@@ -1,9 +1,38 @@
 import { t } from './i18n';
 import { dilate, subjectMask } from './scan';
-/** IMG.LY는 ONNX 런타임 스크립트를 blob: 주소로 불러오는데, iPhone Safari는 blob: 모듈을 못 불러와요("Importing a module script failed").
+/** iPhone Safari는 blob: 주소의 모듈 스크립트를 못 불러와요("Importing a module script failed").
  * 그래서 런타임 경로를 비워 둔 채로 고정해, 앱에 함께 들어 있는 런타임과 같은 사이트의 wasm을 쓰게 해요. */
 export async function useBundledOrt(){type Ort={env:{wasm:object}};const m=await import('onnxruntime-web') as Ort&{default?:Ort};const ort=m.default??m;const env=ort.env.wasm;if(!Object.getOwnPropertyDescriptor(env,'wasmPaths')?.set)Object.defineProperty(env,'wasmPaths',{get:()=>undefined,set:()=>{},configurable:true});return ort;}
-/** 배경을 지운 캔버스를 돌려줘요. IMG.LY가 이 기기 안에서 처리해요. */
+
+/** 테스트에서는 window.__throitRemoveBackground(PNG Blob → 배경이 투명한 PNG Blob)로 모델 대신 가짜를 넣어요. */
+declare global { interface Window { __throitRemoveBackground?: (input: Blob) => Promise<Blob> } }
+type OrtModule = { InferenceSession: { create: (url: string, o?: object) => Promise<OrtSession> }; Tensor: new (type: string, data: Float32Array, dims: number[]) => unknown; env: { wasm: { numThreads?: number } } };
+type OrtSession = { inputNames: string[]; outputNames: string[]; run: (feeds: Record<string, unknown>) => Promise<Record<string, { data: Float32Array }>> };
+let session: Promise<OrtSession> | null = null;
+const SIDE = 320;
+/** U²-Net(작은 버전, Apache-2.0) 모델로 피사체 자리를 0~255 투명도로 돌려줘요. 모델은 앱에 들어 있고 사진은 기기 밖으로 나가지 않아요. */
+async function subjectAlpha(canvas: HTMLCanvasElement): Promise<Uint8ClampedArray> {
+ const ort = await useBundledOrt() as unknown as OrtModule;
+ if (!session) { ort.env.wasm.numThreads = 1; session = ort.InferenceSession.create(`${import.meta.env.BASE_URL}models/u2netp.onnx`, { executionProviders: ['wasm'] }).catch(e => { session = null; throw e; }); }
+ const s = await session;
+ const small = document.createElement('canvas'); small.width = SIDE; small.height = SIDE;
+ const sctx = small.getContext('2d')!; sctx.drawImage(canvas, 0, 0, SIDE, SIDE);
+ const px = sctx.getImageData(0, 0, SIDE, SIDE).data, n = SIDE * SIDE, x = new Float32Array(3 * n);
+ const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+ for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = (px[i * 4 + c] / 255 - mean[c]) / std[c];
+ const out = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, SIDE, SIDE]) }))[s.outputNames[0]].data;
+ let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { lo = Math.min(lo, out[i]); hi = Math.max(hi, out[i]); }
+ const mask = document.createElement('canvas'); mask.width = SIDE; mask.height = SIDE;
+ const mctx = mask.getContext('2d')!; const m = mctx.createImageData(SIDE, SIDE);
+ for (let i = 0; i < n; i++) { const a = Math.round(255 * (out[i] - lo) / (hi - lo || 1)); m.data[i * 4 + 3] = a; }
+ mctx.putImageData(m, 0, 0);
+ const big = document.createElement('canvas'); big.width = canvas.width; big.height = canvas.height;
+ const bctx = big.getContext('2d')!; bctx.imageSmoothingQuality = 'high'; bctx.drawImage(mask, 0, 0, big.width, big.height);
+ const alpha = bctx.getImageData(0, 0, big.width, big.height).data, res = new Uint8ClampedArray(big.width * big.height);
+ for (let i = 0; i < res.length; i++) res[i] = alpha[i * 4 + 3];
+ return res;
+}
+/** 배경을 지운 캔버스를 돌려줘요. 이 기기 안에서 처리해요. */
 async function removeBg(file: File, progress: (message: string) => void, keep?: (orig: HTMLCanvasElement) => void): Promise<HTMLCanvasElement> {
  if (!file.type.startsWith('image/')) throw new Error(t('이미지 파일을 선택해주세요.'));
  if (file.size > 20 * 1024 * 1024) throw new Error(t('20MB 이하의 파일을 선택해주세요.'));
@@ -13,15 +42,17 @@ async function removeBg(file: File, progress: (message: string) => void, keep?: 
  const canvas = document.createElement('canvas');
  canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
  const ctx = canvas.getContext('2d')!; ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
- const input = await png(canvas);
  if (keep) { const o = document.createElement('canvas'); o.width = canvas.width; o.height = canvas.height; o.getContext('2d')!.drawImage(canvas, 0, 0); keep(o); }
- await useBundledOrt();
- const { removeBackground } = await import('@imgly/background-removal');
  progress(t('배경 제거 중…'));
- const result = await removeBackground(input, {model:'isnet_quint8',device:'cpu',proxyToWorker:true,output:{format:'image/png'},progress:(key,current,total)=>{
-  progress(key.startsWith('fetch:') && current < total ? t('배경 제거 모델 준비 중…') : t('배경 제거 중…'));
- }});
- const foreground = await createImageBitmap(result); canvas.width=foreground.width;canvas.height=foreground.height;ctx.drawImage(foreground,0,0);foreground.close();
+ if (window.__throitRemoveBackground) {
+  const fg = await createImageBitmap(await window.__throitRemoveBackground(await png(canvas)));
+  ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(fg, 0, 0, canvas.width, canvas.height); fg.close();
+  return canvas;
+ }
+ const alpha = await subjectAlpha(canvas);
+ const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+ for (let i = 0; i < alpha.length; i++) img.data[i * 4 + 3] = alpha[i];
+ ctx.putImageData(img, 0, 0);
  return canvas;
 }
 export async function cutoutSticker(file: File, progress: (message: string) => void): Promise<File> {

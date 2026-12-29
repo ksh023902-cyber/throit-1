@@ -42,7 +42,7 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 - `src/screens/Settings.tsx`: 설정 화면(책장의 톱니바퀴). 계정(구글·애플·이메일 로그인·회원가입, 비밀번호 찾기, 로그아웃, 탈퇴)과 한국어·English 언어 전환
 - `src/lib/auth.ts`, `src/lib/supabaseAuth.ts`, `src/lib/authConfig.ts`: 구글·애플·이메일 로그인과 회원가입(비밀번호 찾기 포함). Supabase Auth를 쓰고, 설정값이 없으면 로그인 버튼이 ‘아직 연결되지 않음’ 상태로 보이고 Supabase 코드는 불러오지 않습니다
 - `src/lib/i18n.ts`: 화면 글 번역. 한국어 문장을 열쇠로 영어 사전에서 찾고, 고른 언어는 `localStorage`의 `throit-language`에 저장합니다. 새 한국어 문구를 넣으면 `t('...')`로 감싸고 영어 번역을 추가하세요(`npm test`가 빠진 번역을 잡습니다). 샘플 필렛 내용과 사용자가 쓴 글은 번역하지 않습니다.
-- `src/lib/translate.ts`: 피드 자동 번역. 다른 사람이 쓴 필렛(제목·태그·글 조각·사진 설명·스티커 속 이야기)과 댓글을 보는 사람의 언어(브라우저 언어가 한국어·영어가 아니면 그 언어, 아니면 앱 언어)로 바꿔 보여 줘요. 기기에 Chrome 내장 AI 번역 모델이 있으면 그걸 쓰고, 없으면 Google 번역을 써요. 원래 필렛은 바뀌지 않고, 문자 버튼으로 원문과 번역을 오가요. 한글처럼 글자만 봐도 같은 언어인 글은 번역 요청을 보내지 않아요.
+- `src/lib/translate.ts`: 피드 자동 번역. 다른 사람이 쓴 필렛(제목·태그·글 조각·사진 설명·스티커 속 이야기)과 댓글을 보는 사람의 언어(브라우저 언어가 한국어·영어가 아니면 그 언어, 아니면 앱 언어)로 바꿔 보여 줘요. 기기에 Chrome 내장 AI 번역 모델이 있으면 그걸 쓰고, 없으면 Supabase translate 함수(공식 Google Cloud Translation)를 써요(아래 ‘자동 번역’ 참고). 원래 필렛은 바뀌지 않고, 문자 버튼으로 원문과 번역을 오가요. 한글처럼 글자만 봐도 같은 언어인 글은 번역 요청을 보내지 않아요.
 - `src/lib/storage.ts`: IndexedDB 상태와 미디어 Blob 저장
 - `src/lib/store.tsx`: 저장 큐, 오류 표시, 저장 재시도
 
@@ -76,7 +76,7 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 
 ## 이미지 스티커 배경 제거
 
-`@imgly/background-removal` 1.7.0으로 브라우저 내에서 배경을 제거합니다. 첫 사용 시 IMG.LY CDN에서 모델을 다운로드합니다. 원본 이미지는 서버에 전송하지 않습니다. 결과를 투명 PNG로 변환하고 피사체 주위 여백을 잘라 IndexedDB에 저장합니다. 해당 라이브러리는 AGPL-3.0 라이선스입니다. 공식 안내: https://github.com/imgly/background-removal-js
+U²-Net 작은 모델(`public/models/u2netp.onnx`, 4.5MB, Apache-2.0)을 앱에 넣어 두고 `onnxruntime-web`(MIT)으로 기기 안에서 피사체를 찾아요(`src/lib/sticker.ts`). 외부 CDN에서 받는 것이 없고 사진은 서버로 보내지 않아요. 예전에 쓰던 `@imgly/background-removal`(AGPL)은 뺐어요. 테스트는 `window.__throitRemoveBackground`로 모델 대신 가짜를 넣어요.
 
 ## 로그인(구글·애플·이메일) 연결
 
@@ -131,3 +131,16 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 ## 구독 (첫 버전에서는 꺼 둠)
 
 첫 App Store 버전은 구독 없이 내요. `src/lib/subscription.ts`의 `SUBSCRIPTIONS_LAUNCHED`가 `false`인 동안 구독 창과 설정의 구독 줄이 보이지 않고, 좋아요·댓글은 로그인만 하면 쓸 수 있어요. 구독을 시작할 때 `true`로 바꾸고, 약관(`public/terms.html`)과 개인정보처리방침(`public/privacy.html`)에 구독·결제 내용을 다시 넣으세요. 테스트는 `window.__throitSubscriptions = true`로 구독을 켠 상태를 확인해요.
+
+## 자동 번역 (Google Cloud Translation)
+
+다른 사람 필렛·댓글 번역은 기기에 Chrome 내장 번역이 있으면 그걸 쓰고, 없으면 Supabase Edge Function `translate`(`supabase/functions/translate/index.ts`)가 공식 Google Cloud Translation API로 번역해요. API 키는 Supabase 비밀 값에만 있어요. 함수가 없으면 번역하지 않고 원문을 보여줘요.
+
+1. [Google Cloud 콘솔](https://console.cloud.google.com/)에서 결제 계정을 연결하고 Cloud Translation API를 켠 뒤, API 키를 만들어 'Cloud Translation API'만 쓰도록 제한하세요. 매달 50만 자까지 무료, 그 뒤로 100만 자당 20달러예요. Quotas에서 하루 사용량 한도를 걸어 두세요.
+2. Mac 터미널에서(Supabase CLI):
+   ```sh
+   npx supabase login
+   npx supabase link --project-ref <프로젝트ID>
+   npx supabase secrets set GOOGLE_TRANSLATE_API_KEY=<API 키>
+   npx supabase functions deploy translate --no-verify-jwt
+   ```
