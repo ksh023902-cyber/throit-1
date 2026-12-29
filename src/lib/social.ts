@@ -7,6 +7,7 @@ import { pageAssetIds, withAssets } from './domain';
 import { isMediaUrl, readMedia } from './storage';
 import { useStore } from './store';
 import { t } from './i18n';
+import { isBlockedError, pageHasBlockedText } from './moderation';
 import { countUp, isLimitError, openSubscribe, overLimit, refreshPlan } from './subscription';
 
 export type SocialAuthor = { id: string; handle: string; bio?: string; photo?: string };
@@ -26,6 +27,8 @@ export type SocialAdapter = {
   saveProfile: (me: string, p: { handle: string; bio: string; photo?: string }) => Promise<void>;
   uploadMedia: (me: string, assetId: string, blob: Blob) => Promise<string>;
   savePost: (me: string, page: DiaryPage, hidden: boolean) => Promise<void>;
+  /** 내 필렛과, 다른 내 필렛이 쓰지 않는 사진을 지워요. */
+  deletePost: (me: string, id: string) => Promise<void>;
   report: (me: string, r: Report) => Promise<void>;
   blocks: (me: string) => Promise<string[]>;
   setBlock: (me: string, target: string, on: boolean) => Promise<void>;
@@ -130,6 +133,8 @@ const SYNC_KEY = 'throit-synced';
 const readSynced = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch { return {}; } };
 const writeSynced = (m: Record<string, string>) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); } catch { /* 다음에 다시 올려요 */ } };
 let queue: Promise<void> = Promise.resolve();
+// 지운 필렛: 이미 줄 서 있던 올리기가 되살리지 않게 기억해요.
+const removed = new Set<string>();
 
 async function share(a: SocialAdapter, uid: string, ids: string[]): Promise<Record<string, string>> {
   const map: Record<string, string> = {};
@@ -144,18 +149,31 @@ export function syncMine(data: AppData, uid: string) {
     const p: Profile = data.profile, profileKey = `${uid}:profile`, profileSig = JSON.stringify([p.handle, p.bio, p.photo || '']);
     if (synced[profileKey] !== profileSig) {
       const photo = p.photo ? (await share(a, uid, [p.photo]))[p.photo] || (isMediaUrl(p.photo) ? p.photo : undefined) : undefined;
-      await a.saveProfile(uid, { handle: p.handle, bio: p.bio, photo });
-      synced[profileKey] = profileSig; writeSynced(synced);
-      addAuthors([{ id: uid, handle: p.handle, bio: p.bio, photo }]);
+      // 표현 때문에 거절되면 서버의 프로필은 그대로 두고 필렛은 마저 올려요.
+      const saved = await a.saveProfile(uid, { handle: p.handle, bio: p.bio, photo }).then(() => true, e => { if (isBlockedError(e)) return false; throw e; });
+      if (saved) { synced[profileKey] = profileSig; writeSynced(synced); addAuthors([{ id: uid, handle: p.handle, bio: p.bio, photo }]); }
     }
     for (const page of data.published.filter(x => x.authorId === p.id)) {
       const key = `${uid}:${page.id}`, sig = `${page.publishedAt}|${hidden.has(page.id)}`;
-      if (synced[key] === sig) continue;
+      if (synced[key] === sig || removed.has(page.id) || (!hidden.has(page.id) && pageHasBlockedText(page))) continue;
       const shared = withAssets(page, await share(a, uid, pageAssetIds(page)));
-      // 월 한도로 거절된 필렛은 건너뛰고(이 기기에는 남아요) 나머지를 마저 올려요.
-      try { await a.savePost(uid, { ...shared, authorId: uid }, hidden.has(page.id)); } catch (e) { if (isLimitError(e)) continue; throw e; }
+      // 월 한도나 표현 때문에 거절된 필렛은 건너뛰고(이 기기에는 남아요) 나머지를 마저 올려요.
+      try { await a.savePost(uid, { ...shared, authorId: uid }, hidden.has(page.id)); } catch (e) { if (isLimitError(e) || isBlockedError(e)) continue; throw e; }
       synced[key] = sig; writeSynced(synced);
     }
   }).catch(() => { /* 표가 아직 없거나 인터넷이 끊기면 다음에 다시 시도해요 */ });
   return queue;
+}
+/** 올린 필렛을 서버에서 지워요. 지우지 못하면 오류 문구를 돌려줘요(이 기기의 필렛도 그대로 둬요). */
+export async function removePost(id: string): Promise<string> {
+  const uid = me(); if (!uid) return '';
+  removed.add(id);
+  const job = queue.then(async () => {
+    const a = await loadSocial(); if (!a) return;
+    await a.deletePost(uid, id);
+    const synced = readSynced(); delete synced[`${uid}:${id}`]; writeSynced(synced);
+    set(s => ({ remote: s.remote.filter(p => p.id !== id) }));
+  });
+  queue = job.catch(() => {});
+  try { await job; return ''; } catch { removed.delete(id); return socialError(); }
 }

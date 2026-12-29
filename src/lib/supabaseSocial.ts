@@ -57,6 +57,18 @@ export function createSupabaseSocial(): SocialAdapter {
     report: async (me, r) => { ok(await sb.from('reports').insert({ reporter_id: me, kind: r.kind, target_id: r.targetId, author_id: r.authorId, reason: r.reason })); },
     blocks: async me => (ok(await sb.from('blocks').select('blocked_id').eq('blocker_id', me)) as { blocked_id: string }[]).map(b => b.blocked_id),
     setBlock: async (me, target, on) => { ok(on ? await sb.from('blocks').upsert({ blocker_id: me, blocked_id: target }, { ignoreDuplicates: true }) : await sb.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', target)); },
+    deletePost: async (me, id) => {
+      const urls = (x: unknown) => new Set((JSON.stringify(x) || '').match(new RegExp(`/media/${me}/[^"?\\\\]+`, 'g')) || []);
+      const gone = urls(ok(await sb.from('posts').select('page').eq('id', id).eq('author_id', me)));
+      ok(await sb.from('posts').delete().eq('id', id).eq('author_id', me));
+      if (!gone.size) return;
+      // 필렛은 이미 지웠으니, 사진 정리는 실패해도 괜찮아요. 남은 것을 확인하지 못하면 사진을 지우지 않아요.
+      try {
+        const used = urls([ok(await sb.from('posts').select('page').eq('author_id', me)), ok(await sb.from('profiles').select('photo_url').eq('id', me))]);
+        const paths = [...gone].filter(u => !used.has(u)).map(u => u.slice('/media/'.length));
+        if (paths.length) await sb.storage.from('media').remove(paths);
+      } catch { /* 다음에 탈퇴할 때 함께 지워져요 */ }
+    },
     savePost: async (me, page, hidden) => { ok(await sb.from('posts').upsert({ id: page.id, author_id: me, page, hidden, published_at: page.publishedAt || new Date().toISOString() })); },
   };
 }

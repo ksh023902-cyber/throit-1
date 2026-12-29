@@ -23,6 +23,12 @@ export function publishPage(data: AppData, page: DiaryPage): AppData {
  const snapshot = structuredClone({ ...page, publishedAt: new Date().toISOString() });
  return { ...data, drafts: data.drafts.map(p => p.id === page.id ? page : p), published: [snapshot, ...data.published.filter(p => p.id !== page.id)] };
 }
+/** 내가 올린 필렛을 책장과 피드에서 모두 빼요. 내 것이 아니면 그대로예요. */
+export function deletePage(data: AppData, id: string): AppData {
+ if (!data.published.some(p => p.id === id && p.authorId === data.profile.id)) return data;
+ const keep = (x: string) => x !== id;
+ return { ...data, drafts: data.drafts.filter(p => keep(p.id)), published: data.published.filter(p => keep(p.id)), hiddenIds: (data.hiddenIds || []).filter(keep), savedIds: data.savedIds.filter(keep) };
+}
 export function newPage(diaryId: string, authorId: string): DiaryPage { return { id: uid(), diaryId, authorId, title: '', body: '', tags: [], theme: 'white', elements: [], strokes: [], createdAt: new Date().toISOString() }; }
 /** 책장 배치: 내가 쓴 필렛의 순서와 숨길 필렛. */
 export type ShelfLayout = { pageOrder: string[]; hiddenPageIds: string[] };

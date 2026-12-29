@@ -50,6 +50,7 @@ export const en: Record<string, string> = {
   // 피드·검색
   '추천 필렛 목록': 'Recommended fillets', '보관 취소': 'Unsave', '마음에 닿았다면, 보관': 'If it touched you, save it', '이전 필렛': 'Previous fillet', '다음 필렛': 'Next fillet', '아직 올라온 필렛이 없어요.': 'No fillets posted yet.', '피드로': 'To feed', '검색': 'Search', '제목, 태그, 본문 검색': 'Search titles, tags and text', '제목, 태그, 마음에 남은 문장': 'Title, tag, a line that stayed with you', '검색어 지우기': 'Clear search', '기록 {n}개': '{n} entries', '관련도순': 'By relevance', '검색 결과 없음': 'No results',
   // 좋아요·댓글·팔로우
+  '쓸 수 없는 표현이 있어요.': 'This contains words that aren’t allowed.', '필렛 삭제': 'Delete fillet', '필렛을 지웠어요.': 'Fillet deleted.',
   '신고': 'Report', '스팸': 'Spam', '부적절한 내용': 'Inappropriate content', '괴롭힘·혐오': 'Harassment or hate', '기타': 'Other', '신고했어요.': 'Reported. Thank you.', '차단했어요.': 'Blocked.', '차단을 풀었어요.': 'Unblocked.', '@{handle} 차단': 'Block @{handle}', '@{handle} 차단 해제': 'Unblock @{handle}', '차단 해제': 'Unblock',
   '이용약관': 'Terms of Use', '개인정보처리방침': 'Privacy Policy', '동의': 'I agree', '정보': 'About', '문의하기': 'Contact us',
   '좋아요 ({n})': 'Like ({n})', '좋아요 취소 ({n})': 'Unlike ({n})', '댓글 보기 ({n})': 'View comments ({n})', '댓글': 'Comments', '댓글 지우기': 'Delete comment', '댓글을 불러오지 못했어요.': 'Couldn’t load comments.', '댓글 쓰기': 'Write a comment', '댓글 달기': 'Add a comment', '댓글 올리기': 'Post comment', '팔로워': 'Followers', '팔로잉': 'Following', '팔로우': 'Follow', '지금은 반영하지 못했어요. 잠시 후 다시 시도해주세요.': 'Couldn’t save that right now. Please try again shortly.',

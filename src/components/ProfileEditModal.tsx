@@ -3,6 +3,7 @@ import { useState, type ChangeEvent } from 'react';
 import { Camera, ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { storeMedia, useMedia } from '../lib/storage';
+import { hasBlockedText } from '../lib/moderation';
 import { Modal } from './Modal';
 import { PageCanvas } from './PageCanvas';
 
@@ -16,7 +17,7 @@ export function ProfileEditModal({ onClose, withLayout = false }: { onClose: () 
  const [hidden, setHidden] = useState(() => (data.hiddenIds || []).filter(id => data.drafts.some(p => p.id === id)));
  const draftAvatar = useMedia(photo);
  const upload = async (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (!f) return; setBusy(true); try { setPhoto(await storeMedia(f)); } catch (err) { notify((err as Error).message); } finally { setBusy(false); } };
- const save = () => { const profile = { ...data.profile, handle: handle.trim().replace(/^@/, ''), bio, photo }; if (withLayout) saveShelf(profile, { pageOrder, hiddenPageIds: hidden }); else updateProfile(profile); onClose(); };
+ const save = () => { if (hasBlockedText(handle, bio)) { notify(t('쓸 수 없는 표현이 있어요.')); return; } const profile = { ...data.profile, handle: handle.trim().replace(/^@/, ''), bio, photo }; if (withLayout) saveShelf(profile, { pageOrder, hiddenPageIds: hidden }); else updateProfile(profile); onClose(); };
  return <Modal title={t('프로필 편집')} onClose={onClose}><form onSubmit={e => { e.preventDefault(); if (handle.trim()) save(); }}>
   <label className="avatar-upload">{draftAvatar ? <img src={draftAvatar} alt={t('프로필 사진 미리보기')} /> : <span>✳</span>}<span className="camera-badge"><Camera size={16} /></span><input type="file" accept="image/*" aria-label={t('프로필 사진 변경')} onChange={e => void upload(e)} /></label>
   <label className="field">{t('아이디')}<input aria-label={t('프로필 아이디')} required pattern="[A-Za-z0-9_.가-힣]+" maxLength={24} value={handle} onChange={e => setHandle(e.target.value)} title={t('한글, 영문, 숫자, 마침표와 밑줄을 사용할 수 있어요.')} /></label>

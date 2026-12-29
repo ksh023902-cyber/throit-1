@@ -23,6 +23,7 @@ const mockSocial = (signedIn: boolean) => {
     saveProfile: async (me: string, p: any) => { w.__calls.push(['profile', me, p.handle]); },
     uploadMedia: async (_me: string, id: string) => 'https://cdn.example/' + id,
     savePost: async (me: string, p: any, hidden: boolean) => { w.__calls.push(['post', me, p.title, hidden]); },
+    deletePost: async (me: string, id: string) => { w.__calls.push(['delete', me, id]); },
     report: async (me: string, r: any) => { w.__reports.push({ me, ...r }); },
     blocks: async () => [...blocks],
     setBlock: async (_me: string, target: string, on: boolean) => { if (on) blocks.add(target); else blocks.delete(target); },
@@ -146,4 +147,92 @@ test('settings has terms, privacy and contact links, and the sign-up tab has the
   await expect(page.getByRole('link', { name: '문의하기' })).toHaveAttribute('href', /^mailto:/);
   await page.getByRole('tab', { name: '회원가입' }).click();
   await expect(page.getByRole('checkbox', { name: /동의/ })).not.toBeChecked();
+});
+
+const postOne = async (page: Page, title: string) => {
+  await page.getByRole('navigation', { name: '하단 메뉴' }).getByRole('button', { name: '책장', exact: true }).click();
+  await page.getByRole('button', { name: /^필렛 추가$|첫 필렛 쓰기/ }).first().click();
+  await page.getByRole('toolbar', { name: '편집 도구' }).getByRole('button', { name: '올리기', exact: true }).click();
+  const d = page.getByRole('dialog', { name: '올리기' });
+  await d.getByRole('textbox', { name: '필렛 제목', exact: true }).fill(title);
+  await d.getByRole('button', { name: '올리기', exact: true }).click();
+  return d;
+};
+const calls = (page: Page, kind: string) => page.evaluate(k => (window as any).__calls.filter((c: any[]) => c[0] === k), kind);
+
+test('words that are not allowed cannot be posted, commented or used in a profile', async ({ page }) => {
+  await page.addInitScript(mockSocial, true);
+  await page.goto('/');
+  const notice = page.getByText('쓸 수 없는 표현이 있어요.');
+  await slide(page).getByRole('button', { name: '댓글 보기 (0)' }).click();
+  const sheet = page.getByRole('dialog', { name: '댓글' });
+  await sheet.getByRole('textbox', { name: '댓글 쓰기' }).fill('야 씨.발');
+  await sheet.getByRole('button', { name: '댓글 올리기' }).click();
+  await expect(notice).toBeVisible();
+  await expect(sheet.locator('.comment')).toHaveCount(0);
+  // 서버가 거절해도 같은 문구가 떠요
+  await page.evaluate(() => { (window as any).__throitSocial.addComment = async () => { throw { message: 'throit_blocked_text' }; }; });
+  await expect(notice).toBeHidden();
+  await sheet.getByRole('textbox', { name: '댓글 쓰기' }).fill('안녕');
+  await sheet.getByRole('button', { name: '댓글 올리기' }).click();
+  await expect(notice).toBeVisible();
+  await sheet.getByRole('button', { name: '닫기' }).click();
+
+  const d = await postOne(page, '병신');
+  await expect(notice).toBeVisible();
+  await d.getByRole('textbox', { name: '필렛 제목', exact: true }).fill('봄 산책');
+  await d.getByRole('button', { name: '올리기', exact: true }).click();
+  await expect.poll(() => calls(page, 'post')).toEqual([['post', 'u-me', '봄 산책', false]]);
+
+  await page.getByRole('button', { name: '프로필 편집' }).click();
+  const edit = page.getByRole('dialog', { name: '프로필 편집' });
+  await edit.getByRole('textbox', { name: '한 줄 소개' }).fill('fuck');
+  await edit.getByRole('button', { name: '저장하기' }).click();
+  await expect(edit).toBeVisible();
+  await expect(notice).toBeVisible();
+});
+
+test('my posted fillet can be deleted after one confirmation, from the editor and from the feed, but not someone else\'s', async ({ page }) => {
+  await page.addInitScript(mockSocial, true);
+  await page.goto('/');
+  await slide(page).locator('.pin-crop').click();
+  await expect(page.getByRole('dialog').last().getByRole('button', { name: '신고' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '필렛 삭제' })).toHaveCount(0);
+  await page.getByRole('dialog').last().getByRole('button', { name: '닫기' }).click();
+
+  await postOne(page, '첫 필렛');
+  await expect.poll(async () => (await calls(page, 'post')).length).toBe(1);
+  const tiles = page.locator('.sp-grid .page-tile'), ask = page.getByRole('dialog', { name: '필렛 삭제' });
+  await tiles.first().click();
+  // 취소하면 그대로 있어요
+  await page.getByRole('button', { name: '필렛 삭제' }).click();
+  await ask.getByRole('button', { name: '취소' }).click();
+  await expect(ask).toBeHidden();
+  // 서버에서 지우지 못하면 이 기기에서도 지우지 않아요
+  await page.evaluate(() => { const s = (window as any).__throitSocial; s.realDelete = s.deletePost; s.deletePost = async () => { throw new Error('offline'); }; });
+  await page.getByRole('button', { name: '필렛 삭제' }).click();
+  await ask.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page.getByText('지금은 반영하지 못했어요. 잠시 후 다시 시도해주세요.')).toBeVisible();
+  await expect(ask).toBeVisible();
+  await page.evaluate(() => { const s = (window as any).__throitSocial; s.deletePost = s.realDelete; });
+  await ask.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '책장' })).toBeVisible();
+  await expect(tiles).toHaveCount(0);
+  expect((await calls(page, 'delete')).length).toBe(1);
+
+  await postOne(page, '둘째 필렛');
+  await expect.poll(async () => (await calls(page, 'post')).length).toBe(2);
+  await page.getByRole('button', { name: '피드', exact: true }).click();
+  const mine = page.locator('.feed-pin').filter({ hasText: '둘째 필렛' });
+  await mine.getByRole('button', { name: /크게 보기$/ }).click();
+  await page.getByRole('dialog', { name: '둘째 필렛' }).getByRole('button', { name: '필렛 삭제' }).click();
+  await ask.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
+  // 다시 열어도 돌아오지 않고, 다시 올라가지도 않아요
+  await page.waitForTimeout(700);
+  expect((await calls(page, 'post')).length).toBe(2);
+  await page.reload();
+  await expect(page.locator('.feed-pin').first()).toBeVisible();
+  await expect(mine).toHaveCount(0);
 });

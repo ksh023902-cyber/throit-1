@@ -17,7 +17,7 @@ test('profile edit reorders my pages and hides them from the bookshelf without t
 import { readdirSync } from 'node:fs';
 import { en, t, setLang } from '../src/lib/i18n.ts';
 test('every Korean UI string has an English translation, and t() fills placeholders',()=>{
- const root=new URL('../src/',import.meta.url),skip=/seed\.ts$|domain\.ts$|i18n\.ts$/,missing:string[]=[];
+ const root=new URL('../src/',import.meta.url),skip=/seed\.ts$|domain\.ts$|i18n\.ts$|moderation\.ts$/,missing:string[]=[];
  const walk=(dir:URL):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(`${e.name}/`,dir)):/\.tsx?$/.test(e.name)?[new URL(e.name,dir).pathname]:[]);
  for(const file of walk(root).filter(f=>!skip.test(f)))for(let line of readFileSync(file,'utf8').split('\n')){
   if(/^\s*(\/\*\*|\*|\/\/)/.test(line))continue;
@@ -93,4 +93,24 @@ test('auto translation: guess the script, skip text already in the viewer\'s lan
  const out=await translatePage(p,async l=>l.map(s=>`EN(${s})`));
  assert.ok(out);assert.equal(out.title,'EN(바다)');assert.deepEqual(out.tags,['EN(여행_기록)']);assert.equal(out.elements[0].text,'EN(파도 소리)');assert.equal(out.elements[1].text,'✿');assert.equal(out.elements[1].attachment?.text,'EN(비밀 이야기)');assert.equal(out.elements[2].text,'고양이');assert.equal(p.title,'바다');
  assert.equal(await translatePage(p,async l=>l),null);
+});
+import { BLOCKED_PATTERNS, hasBlockedText, pageHasBlockedText } from '../src/lib/moderation.ts';
+import { deletePage } from '../src/lib/domain.ts';
+test('blocked words: catches disguised spellings, leaves ordinary words alone, and the server uses the same list',()=>{
+ for(const s of ['씨발','씨.발','씨\u200B발','ㅅㅂ 진짜','야 이 병신아','FUCK you','ｆｕｃｋ','f*ck','좋은 날\nkill yourself'])assert.ok(hasBlockedText(s),s);
+ for(const s of ['오늘 다시 발견한 카페','여행의 시발점','감염병 신고','감염병신고 전화','새끼 고양이','아저씨 발자국','보지 마세요','출시발표','순창녀','Scunthorpe','ㅋㅋㅋ',''])assert.ok(!hasBlockedText(s),s);
+ const p=newPage('d','me');assert.ok(!pageHasBlockedText(p));
+ assert.ok(pageHasBlockedText({...p,tags:['씨발']}));
+ assert.ok(pageHasBlockedText({...p,elements:[{id:'s',kind:'sticker',x:0,y:0,width:1,rotation:0,attachment:{kind:'text',text:'씨발'}}]}));
+ assert.ok(!seedPages.some(pageHasBlockedText));
+ const sql=readFileSync(new URL('../supabase/moderation.sql',import.meta.url),'utf8');
+ assert.deepEqual([...sql.matchAll(/^    '\((.*)\)',?$/gm)].map(m=>m[1]),BLOCKED_PATTERNS);
+});
+test('deleting a posted fillet removes it everywhere, leaves a sync record, and never touches other people\'s fillets',()=>{
+ const p={...newPage('my-diary','me'),title:'지울 필렛'},d0=initialData();d0.drafts.push(p);
+ const d={...publishPage(d0,p),hiddenIds:[p.id],savedIds:[p.id]};
+ const next=stampChanges(d,deletePage(d,p.id));
+ assert.ok(![...next.drafts,...next.published].some(x=>x.id===p.id));assert.deepEqual([next.hiddenIds,next.savedIds],[[],[]]);
+ assert.ok(next.deleted?.[`d:${p.id}`]&&next.deleted[`p:${p.id}`]);
+ const seed=d.published.find(x=>x.authorId!=='me')!;assert.equal(deletePage(d,seed.id),d);
 });
