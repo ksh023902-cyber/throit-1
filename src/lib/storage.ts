@@ -1,6 +1,8 @@
 import { t } from './i18n';
 import { useEffect, useState } from 'react';
 import type { AppData } from '../types';
+import { isMediaUrl } from './domain';
+export { isMediaUrl };
 let dbPromise: Promise<IDBDatabase>;
 export function db() { return dbPromise ||= new Promise((resolve,reject) => { const r = indexedDB.open('throit-v1',1); r.onupgradeneeded = () => { r.result.createObjectStore('state'); r.result.createObjectStore('media'); }; r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); }); }
 /** 저장 칸: 로그인하지 않았으면 'app', 로그인했으면 계정마다 'app:<계정 id>'. */
@@ -10,8 +12,6 @@ export async function storeMedia(file:File) { if(!/^(image|video)\//.test(file.t
 export async function deleteState(key:string) { const database=await db();return new Promise<void>((resolve,reject)=>{const tx=database.transaction('state','readwrite');tx.objectStore('state').delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);}); }
 /** 다른 기기에서 받아 온 사진·영상을 같은 id로 저장해요. */
 export async function putMedia(id:string,blob:Blob) { const database=await db();await new Promise<void>((resolve,reject)=>{const tx=database.transaction('media','readwrite');tx.objectStore('media').put(blob,id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);}); }
-/** 주소(/images/…, https://…)는 그대로 쓰고, 나머지는 이 기기에 저장한 사진·영상의 id예요. */
-export const isMediaUrl=(id?:string)=>!!id&&/^(\/|https?:|data:|blob:)/.test(id);
 /** 이 기기에 저장한 사진·영상을 꺼내요(필렛을 다른 사람과 나눌 때 올리려고). */
 export async function readMedia(id:string){const database=await db();return new Promise<Blob|undefined>((resolve,reject)=>{const r=database.transaction('media').objectStore('media').get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 export function useMedia(id?:string) {const [url,setUrl]=useState(isMediaUrl(id)?id!:'');useEffect(()=>{let dead=false,objectURL='';setUrl(isMediaUrl(id)?id!:'');if(id&&!isMediaUrl(id)){void db().then(database=>new Promise<Blob|undefined>((resolve,reject)=>{const r=database.transaction('media').objectStore('media').get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);})).then(blob=>{if(blob&&!dead){objectURL=URL.createObjectURL(blob);setUrl(objectURL);}}).catch(()=>setUrl(''));}return()=>{dead=true;if(objectURL)URL.revokeObjectURL(objectURL);};},[id]);return url;}

@@ -46,3 +46,5 @@ export function withAssets(page: DiaryPage, map: Record<string, string>): DiaryP
  const m = (id?: string) => id && map[id] ? map[id] : id;
  return { ...page, backgroundAssetId: m(page.backgroundAssetId), elements: page.elements.map(e => ({ ...e, assetId: m(e.assetId), ...(e.attachment ? { attachment: { ...e.attachment, assetId: m(e.attachment.assetId) } } : {}) })) };
 }
+/** 주소(/images/…, 웹 배포의 ./images/…, https://…)는 그대로 쓰고, 나머지는 이 기기에 저장한 사진·영상의 id예요. */
+export const isMediaUrl = (id?: string) => !!id && /^(\.?\/|https?:|data:|blob:)/.test(id);
