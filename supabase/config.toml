@@ -1,0 +1,6 @@
+project_id = "throit"
+
+# 애플 서버가 로그인 없이 부르기 때문에 JWT 검사를 끄고, 함수 안에서 애플 서명과 로그인을 직접 확인해요.
+[functions.apple-subscription]
+verify_jwt = false
+import_map = "./functions/apple-subscription/deno.json"

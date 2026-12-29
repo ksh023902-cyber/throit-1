@@ -128,6 +128,25 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 - 표는 `supabase/social.sql`의 `reports`, `blocks`예요. 신고는 Supabase Table Editor → `reports`에서 확인하고(App Store 규정상 24시간 안에), 지운 뒤 `status`를 `removed`로 바꿔요.
 - 개인정보처리방침 `public/privacy.html`, 이용약관 `public/terms.html`(https://throit.com/privacy.html, /terms.html). 연락처는 `src/lib/legal.ts`와 두 페이지의 `support@throit.com`이에요.
 
-## 구독 (첫 버전에서는 꺼 둠)
+## 구독 (베이직·프리미엄)
 
-첫 App Store 버전은 구독 없이 내요. `src/lib/subscription.ts`의 `SUBSCRIPTIONS_LAUNCHED`가 `false`인 동안 구독 창과 설정의 구독 줄이 보이지 않고, 좋아요·댓글은 로그인만 하면 쓸 수 있어요. 구독을 시작할 때 `true`로 바꾸고, 약관(`public/terms.html`)과 개인정보처리방침(`public/privacy.html`)에 구독·결제 내용을 다시 넣으세요. 테스트는 `window.__throitSubscriptions = true`로 구독을 켠 상태를 확인해요.
+| | 무료 | 베이직 | 프리미엄 |
+| --- | --- | --- | --- |
+| 피드 배너 광고 | 있음 | 없음 | 없음 |
+| 댓글·게시물 월 한도 | 있음 | 있음 | 없음 |
+| 서버 저장·기기 간 동기화 | 없음 | 없음 | 있음 |
+
+- 결제는 애플 인앱결제(`src/lib/purchases.ts`, `@capgo/native-purchases`)이고 iOS 앱 안에서만 돼요. 서버 함수 `supabase/functions/apple-subscription`이 애플 서명을 확인해 `subscriptions` 표에 적고, 갱신·해지·환불도 애플이 이 함수로 알려줘요.
+- **가격**은 App Store Connect에서만 정해요. 앱은 거기서 받은 현지 가격을 보여줘요.
+- **월 한도**는 `plan_limits` 표의 숫자예요(null이면 무제한). 앱을 다시 올리지 않고 SQL로 바꿔요: `update public.plan_limits set comments_per_month = 30, posts_per_month = 10 where plan in ('free', 'basic');`
+- 달은 한국 시간으로 1일에 바뀌고, 지운 댓글·게시물도 센 채로 남아요. 이미 올린 필렛을 고쳐 올리는 건 세지 않아요.
+- 테스트: `npm test`(서명 확인), `npm run test:sql`(한도·권한, Postgres 필요), `tests/e2e/subscription.spec.ts`(화면).
+
+### 구독을 시작하는 날
+
+1. App Store Connect → 구독: 그룹 하나(`throit`)에 1개월 상품 두 개를 만들어요. 등급은 프리미엄이 1, 베이직이 2예요. 상품 ID는 `com.throit.app.premium.monthly`, `com.throit.app.basic.monthly`(`src/lib/plans.ts`).
+2. AdMob: iOS 앱과 배너 광고 단위를 만들고, 앱 ID는 `ios/App/App/Info.plist`의 `GADApplicationIdentifier`에(지금은 구글 테스트 ID), 배너 ID는 `.env.local`의 `VITE_ADMOB_BANNER_ID`에 넣어요. [구글 안내](https://developers.google.com/admob/ios/quick-start)의 SKAdNetwork 목록도 Info.plist에 채워요. 광고 동의가 필요한 지역(유럽 등)에서는 광고가 안 떠요.
+3. 서버 함수: `npx supabase functions deploy apple-subscription --project-ref <프로젝트ID>`
+4. App Store Connect → 앱 정보 → App Store 서버 알림(버전 2)의 프로덕션·샌드박스 URL에 `https://<프로젝트ID>.supabase.co/functions/v1/apple-subscription`을 넣어요.
+5. TestFlight에서 결제·복원·업그레이드를 확인하고, 구독 상품을 새 앱 버전과 함께 심사에 내요. 개인정보 라벨에 광고 데이터와 구매 내역을 더해요.
+6. 심사를 통과한 날 Supabase SQL Editor에서 `supabase/subscriptions.sql`을 실행하고 한도 숫자를 넣은 뒤 앱을 출시해요. `src/lib/plans.ts`의 `APP_STORE_URL`을 채우면 웹에서도 구독 버튼이 App Store로 이어져요.

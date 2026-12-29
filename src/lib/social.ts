@@ -7,7 +7,7 @@ import { pageAssetIds, withAssets } from './domain';
 import { isMediaUrl, readMedia } from './storage';
 import { useStore } from './store';
 import { t } from './i18n';
-import { requireSubscriber } from './subscription';
+import { countUp, isLimitError, openSubscribe, overLimit, refreshPlan } from './subscription';
 
 export type SocialAuthor = { id: string; handle: string; bio?: string; photo?: string };
 export type SocialComment = { id: string; postId: string; userId: string; body: string; createdAt: string; author?: SocialAuthor };
@@ -65,7 +65,7 @@ const patchStat = (id: string, p: Partial<PostStat>) => set(s => ({ stats: { ...
 
 /** 좋아요를 누르거나 취소해요. 로그인하지 않았으면 로그인 창이 떠요. 실패하면 오류 문구를 돌려줘요. */
 export async function toggleLike(postId: string): Promise<string> {
-  const uid = requireSubscriber(); if (!uid) return '';
+  const uid = requireLogin(); if (!uid) return '';
   const before = statOf(postId), on = !before.liked;
   patchStat(postId, { liked: on, likes: Math.max(0, before.likes + (on ? 1 : -1)) });
   try { const a = await loadSocial(); if (!a) throw new Error('off'); await a.setLike(postId, uid, on); return ''; }
@@ -80,9 +80,12 @@ export async function toggleFollow(target: string): Promise<string> {
 }
 export async function fetchComments(postId: string) { const a = await loadSocial(); if (!a) return []; const list = await a.comments(postId); addAuthors(list.flatMap(c => c.author ? [c.author] : [])); patchStat(postId, { comments: list.length }); return list; }
 export async function postComment(postId: string, body: string): Promise<SocialComment | null> {
-  const uid = requireSubscriber(); if (!uid) return null;
+  const uid = requireLogin(); if (!uid || overLimit('comments')) return null;
   const a = await loadSocial(); if (!a) throw new Error('off');
-  const c = await a.addComment(postId, uid, body.trim());
+  let c: SocialComment;
+  try { c = await a.addComment(postId, uid, body.trim()); }
+  catch (e) { if (!isLimitError(e)) throw e; await refreshPlan(); openSubscribe('comments'); return null; }
+  countUp('comments');
   patchStat(postId, { comments: statOf(postId).comments + 1 });
   return c;
 }
@@ -149,7 +152,8 @@ export function syncMine(data: AppData, uid: string) {
       const key = `${uid}:${page.id}`, sig = `${page.publishedAt}|${hidden.has(page.id)}`;
       if (synced[key] === sig) continue;
       const shared = withAssets(page, await share(a, uid, pageAssetIds(page)));
-      await a.savePost(uid, { ...shared, authorId: uid }, hidden.has(page.id));
+      // 월 한도로 거절된 필렛은 건너뛰고(이 기기에는 남아요) 나머지를 마저 올려요.
+      try { await a.savePost(uid, { ...shared, authorId: uid }, hidden.has(page.id)); } catch (e) { if (isLimitError(e)) continue; throw e; }
       synced[key] = sig; writeSynced(synced);
     }
   }).catch(() => { /* 표가 아직 없거나 인터넷이 끊기면 다음에 다시 시도해요 */ });

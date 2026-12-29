@@ -1,7 +1,9 @@
 import { BadgeCheck, ChevronLeft, ChevronRight, Check, Cloud, ExternalLink, FileText, LogOut, Mail, ShieldCheck, Smartphone, Sparkles, UserRound } from 'lucide-react';
-import { subscriptionsOn } from '../lib/subscription';
+import { openSubscribe, subscriptionsOn, useSubscription } from '../lib/subscription';
+import { canPurchase, manageSubscription } from '../lib/purchases';
+import { APP_STORE_URL } from '../lib/plans';
 import { CONTACT_EMAIL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
-import { SubscribeModal } from '../components/SubscribeModal';
+import { storeError } from '../components/SubscribeModal';
 import { useState, type FormEvent } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
 import { authErrorMessage, deleteAccount, resetPassword, signIn, signInEmail, signOutAccount, signUpEmail, useAuth, type AuthProviderId } from '../lib/auth';
@@ -178,18 +180,18 @@ export function StorageNotice() {
   </Modal>;
 }
 
-/** 구독: 무료면 구독하기(누르면 혜택 창), 구독자면 구독 중. */
+/** 구독: 무료·베이직이면 구독 창을 열고, 구독 중이면 애플의 구독 관리로 가요. 결제할 수 없는 웹에서는 상태만 보여요. */
 function SubscriptionRow() {
-  const { account, storageMode } = useStore(); const [open, setOpen] = useState(false);
-  if (!subscriptionsOn()) return null;
-  if (!account || storageMode === 'checking') return null;
+  const { info } = useSubscription(); const { notify } = useStore();
+  if (!subscriptionsOn() || !info) return null;
+  const paid = info.plan !== 'free', sell = info.plan !== 'premium' && (canPurchase() || !!APP_STORE_URL);
+  if (!paid && !sell) return null;
   return <fieldset className="settings-group">
     <legend>{t('구독')}</legend>
     <div className="settings-options">
-      {storageMode === 'cloud'
-        ? <button type="button" disabled className="sub-row on"><span className="sub-row-label"><BadgeCheck size={18} />{t('구독 중')}</span></button>
-        : <button type="button" className="sub-row" onClick={() => setOpen(true)}><span className="sub-row-label"><Sparkles size={18} />{t('구독하기')}</span><ChevronRight size={18} /></button>}
+      {paid && <button type="button" disabled className="sub-row on"><span className="sub-row-label"><BadgeCheck size={18} />{info.plan === 'premium' ? t('프리미엄') : t('베이직')}</span></button>}
+      {sell && <button type="button" className="sub-row" onClick={() => openSubscribe()}><span className="sub-row-label"><Sparkles size={18} />{paid ? t('프리미엄으로 바꾸기') : t('구독하기')}</span><ChevronRight size={18} /></button>}
+      {paid && canPurchase() && <button type="button" className="sub-row" onClick={() => { void manageSubscription().catch(() => notify(storeError())); }}><span className="sub-row-label">{t('구독 관리')}</span><ExternalLink size={16} /></button>}
     </div>
-    {open && <SubscribeModal onClose={() => setOpen(false)} />}
   </fieldset>;
 }
