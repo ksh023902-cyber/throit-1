@@ -126,6 +126,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 
 - 필렛 보기·댓글·다른 사람 프로필의 깃발 버튼으로 신고(스팸·부적절한 내용·괴롭힘·기타)하고 글쓴이를 차단해요. 신고한 필렛·댓글과 차단한 사람의 필렛·댓글은 바로 안 보여요.
 - 표는 `supabase/social.sql`의 `reports`, `blocks`예요. 신고는 Supabase Table Editor → `reports`에서 확인하고(App Store 규정상 24시간 안에), 지운 뒤 `status`를 `removed`로 바꿔요.
+- 고객지원 페이지(App Store 지원 주소)는 `public/support.html`(https://throit.com/support.html)이에요.
 - 개인정보처리방침 `public/privacy.html`, 이용약관 `public/terms.html`(https://throit.com/privacy.html, /terms.html). 연락처는 `src/lib/legal.ts`와 두 페이지의 `support@throit.com`이에요.
 
 ## 구독 (베이직·프리미엄)
