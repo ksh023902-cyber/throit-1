@@ -88,6 +88,9 @@ U²-Net 작은 모델(`public/models/u2netp.onnx`, 4.5MB, Apache-2.0)을 앱에 
 1. [Supabase](https://supabase.com/dashboard)에서 새 프로젝트를 만듭니다.
 2. Authentication → URL Configuration에서 Site URL을 `https://throit.com`으로, Redirect URLs에 `https://throit.com/**`, `https://www.throit.com/**`를 추가합니다(로컬 개발은 `http://127.0.0.1:5173/**`도).
 3. Google: [Google Cloud 콘솔](https://console.cloud.google.com/apis/credentials)에서 OAuth 동의 화면을 만들고, ‘OAuth 클라이언트 ID’(웹 애플리케이션)를 만듭니다. 승인된 JavaScript 원본은 `https://throit.com`, `https://www.throit.com`, 승인된 리디렉션 URI는 `https://<프로젝트ID>.supabase.co/auth/v1/callback`입니다. 받은 클라이언트 ID와 보안 비밀을 Supabase Authentication → Sign In / Providers → Google에 넣고 켭니다(보안 비밀은 Supabase에만 넣고 저장소에는 넣지 않습니다).
+   **로그인 창에 `throit.com` 표시하기**: 위 방식은 구글이 Supabase 주소로 돌려보내서 로그인 창에 `supabase.co`가 보여요. `src/lib/googleAuth.ts`는 구글에서 곧바로 throit으로 돌아와 ID 토큰을 Supabase에 넘겨요(무료, 같은 구글 계정은 같은 사용자로 이어져요). 구글 설정이 끝나기 전에는 꺼져 있어요.
+   - 웹: 위 웹 클라이언트의 승인된 리디렉션 URI에 `https://throit.com/`을 **추가**하고(기존 `supabase.co` 주소는 지우지 않아요. 이미 설치된 앱이 써요), `GOOGLE_WEB_READY`를 `true`로 바꿔요. 켜기 전에는 브라우저 localStorage에 `throit-google-direct`=`1`을 넣어 확인해요.
+   - iOS: 구글 콘솔에서 iOS용 OAuth 클라이언트 ID(번들 ID `com.throit.app`)를 만들고, Supabase Google 설정의 Client IDs에서 웹 ID 뒤에 쉼표로 이어 넣어요. 그다음 `GOOGLE_IOS_CLIENT_ID`를 채우고, 뒤집은 ID(`com.googleusercontent.apps.…`)를 `Info.plist`의 `CFBundleURLSchemes`에 추가해 새로 빌드해요.
 4. GitHub 저장소 Settings → Secrets and variables → Actions → **Variables** 탭에 아래 두 값을 넣고, Actions에서 ‘Deploy to GitHub Pages’를 다시 실행합니다(공개용 값입니다. `service_role`/secret 키는 절대 넣지 마세요).
    - `SUPABASE_URL` = Project URL (예: `https://abcd1234.supabase.co`)
    - `SUPABASE_ANON_KEY` = anon public 키 또는 publishable 키

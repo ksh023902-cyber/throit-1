@@ -1,7 +1,8 @@
 /** Supabase로 구글·애플·이메일 로그인을 처리해요. 설정이 있을 때만 불러와서, 설정이 없으면 앱 크기에 영향을 주지 않아요. */
 import type { AuthError, User } from '@supabase/supabase-js';
 import { getSupabase } from './supabaseClient';
-import { isNative, NATIVE_CALLBACK, openAuthSession, webHome } from './native';
+import { GOOGLE_IOS_CLIENT_ID, googleIosToken, googleWebReady, googleWebUrl, takeGoogleToken, type GoogleToken } from './googleAuth';
+import { isNative, NATIVE_CALLBACK, openAuthSession, postForm, webHome } from './native';
 import type { Region } from './region';
 import type { AuthAdapter, AuthMode, AuthProviderId, AuthUser } from './auth';
 
@@ -35,15 +36,30 @@ const ensureProvider = async (url: string) => {
 export function createSupabaseAuth(): AuthAdapter {
   // 메일 링크(가입 확인)로 들어왔는지 알려고, Supabase가 주소를 지우기 전에 읽어 둬요.
   const cameWithCode = new URLSearchParams(location.search).has('code');
+  // 구글에서 곧바로 돌아왔으면 토큰을 먼저 세션으로 바꾸고, 그동안은 로그아웃으로 보이지 않게 기다려요.
+  const googleToken = isNative() ? null : takeGoogleToken();
   const sb = getSupabase();
+  const googleSignIn = async ({ token, nonce }: GoogleToken): Promise<User> => {
+    const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
+    if (error) throw authError(error.message);
+    return data.user;
+  };
+  const googleBack = googleToken ? googleSignIn(googleToken) : null;
+  const settled = googleBack ? googleBack.then(() => {}, () => {}) : null;
   const pending = (): { provider: AuthProviderId; mode: AuthMode; region?: Region } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
   /** 구글·애플로 새로 가입한 계정에 언어·국가를 적어요. 못 적어도 가입은 그대로 끝나요. */
   const saveRegion = async (u: User, region?: Region) => { if (region && isNewUser(u)) await sb.auth.updateUser({ data: region }).catch(() => {}); };
   return {
     onChange: cb => {
-      void sb.auth.getSession().then(({ data }) => cb(data.session ? toUser(data.session.user) : null));
-      const { data } = sb.auth.onAuthStateChange((e, s) => cb(s ? toUser(s.user) : null, e === 'PASSWORD_RECOVERY'));
-      return () => data.subscription.unsubscribe();
+      let stopped = false, stop = () => {};
+      const listen = () => {
+        if (stopped) return;
+        void sb.auth.getSession().then(({ data }) => cb(data.session ? toUser(data.session.user) : null));
+        const { data } = sb.auth.onAuthStateChange((e, s) => cb(s ? toUser(s.user) : null, e === 'PASSWORD_RECOVERY'));
+        stop = () => data.subscription.unsubscribe();
+      };
+      if (settled) void settled.then(listen); else listen();
+      return () => { stopped = true; stop(); };
     },
     redirectResult: async () => {
       const p = pending();
@@ -53,6 +69,12 @@ export function createSupabaseAuth(): AuthAdapter {
         sessionStorage.removeItem(PENDING);
         history.replaceState(null, '', location.pathname);
         throw Object.assign(authError(err), { provider: p?.provider || 'google' });
+      }
+      if (googleBack) {
+        sessionStorage.removeItem(PENDING);
+        const u = await googleBack.catch(e => { throw Object.assign(e, { provider: 'google' }); });
+        await saveRegion(u, p?.region);
+        return { user: toUser(u), isNew: isNewUser(u), mode: p?.mode || 'login' };
       }
       if (!p && !cameWithCode) return null;
       const { data } = await sb.auth.getSession();
@@ -66,6 +88,11 @@ export function createSupabaseAuth(): AuthAdapter {
     },
     signIn: async (provider, mode, region) => {
       if (isNative()) {
+        if (provider === 'google' && GOOGLE_IOS_CLIENT_ID) {
+          const u = await googleSignIn(await googleIosToken(GOOGLE_IOS_CLIENT_ID, openAuthSession, postForm));
+          await saveRegion(u, region);
+          return { user: toUser(u), isNew: isNewUser(u) };
+        }
         // iOS 앱: Safari 보기로 로그인하고 com.throit.app://auth-callback?code=… 로 돌아오면 세션으로 바꿔요.
         const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: NATIVE_CALLBACK, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
         if (error) throw authError(error.message);
@@ -80,6 +107,7 @@ export function createSupabaseAuth(): AuthAdapter {
         return { user: toUser(s.user), isNew: isNewUser(s.user) };
       }
       sessionStorage.setItem(PENDING, JSON.stringify({ provider, mode, region }));
+      if (provider === 'google' && googleWebReady()) { location.assign(await googleWebUrl()); return null; }
       const redirectTo = home();
       const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
       if (error) { sessionStorage.removeItem(PENDING); throw authError(error.message); }
