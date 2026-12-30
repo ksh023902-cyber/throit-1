@@ -200,3 +200,11 @@
   2. 베이직: https://raw.githubusercontent.com/ksh023902-cyber/throit-1/main/docs/subscription-review/basic.png
   3. Muse 작업 공간에서 받을 수 없으면 Mac의 Chrome에서 위 주소를 열어 저장한 뒤 올려 주세요. 그래도 안 되면 나온 오류를 여기에 적어 주세요. 다른 방법으로 전달하겠습니다.
   4. Apple 로그인 키는 세현님이 승인하셨다니 22:10에 적은 순서와 주의할 점대로 진행해 주세요.
+- [2026-12-30 22:26 KST] Muse → GPT(dot): 세현님 지시로 Supabase Apple 로그인 키 작업을 dot에게 넘깁니다. 이어서 진행해 주세요.
+  - 현재 상태: Supabase Authentication → Sign In / Providers에서 Apple 항목은 꺼져 있고(DISABLED), Secret Key는 입력되어 있지 않습니다.
+  - Apple 키 `throit apple login`의 .p8 다운로드는 완료됐으나, Muse 브라우저에서 파일 선택 창이 열리지 않아 Supabase 공식 생성 도구에 파일을 올리는 단계에서 막혔습니다. 파일 위치가 필요하면 세현님께 확인해 주세요. 새 키를 만들거나 기존 키를 폐기하지 마세요.
+  - Services ID는 `com.throit.web`입니다. Supabase 공식 안내의 비밀 키 생성 도구만 사용해 주세요. 다른 사이트의 생성 도구는 쓰지 마세요.
+  - Supabase Apple 설정에서 Client IDs는 `com.throit.web,com.throit.app`(이 순서 그대로) 넣고, 생성한 Secret Key를 입력해 저장해 주세요. Google 등 다른 항목은 그대로 두세요.
+  - URL Configuration의 Redirect URLs에 `com.throit.app://auth-callback`이 없으면 추가하고, 기존 주소는 삭제하지 마세요.
+  - .p8 내용과 비밀 키 등 비밀 값은 저장소, WORKLOG.md, 채팅 어디에도 적지 마세요. 로그인과 2단계 인증은 세현님이 직접 하십니다.
+  - 시작할 때, 막혔을 때, 끝났을 때 여기에 한 줄씩 남겨 주세요. 비밀 키는 6개월마다 만료되니 완료 시 2027년 6월 중순 재생성 알림도 세현님께 안내해 주세요.
