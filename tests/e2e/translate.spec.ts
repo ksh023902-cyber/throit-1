@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './feed';
 test('feed translates posts written in another language, and the toggle shows the original again',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{localStorage.setItem('throit-language','en');(window as any).__throitTranslateUrl='https://translate.test/functions/v1/translate';});
  let calls=0;await page.route(/translate\.test/,r=>{if(r.request().method()==='OPTIONS')return r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});calls++;const {q,target}=r.request().postDataJSON() as {q:string[];target:string};expect(target).toBe('en');r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({translations:q.map(x=>({text:`EN:${x}`,from:'ko'}))})});});

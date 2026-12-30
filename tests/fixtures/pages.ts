@@ -1,16 +1,8 @@
-import type { AppData, DiaryPage, PageElement, PenKind, Stroke } from '../types';
+import type { DiaryPage, PageElement, PenKind, Stroke } from '../../src/types';
 
-/**
- * 피드에 처음 보이는 다른 사람들의 예시 필렛.
- * 손으로 꾸민 다이어리처럼 손글씨, 사진 인화, 손그림 스티커, 테이프, 겹침을 쓰되
- * 페이지마다 구도·소재·색을 따로 잡아 서로 다른 사람이 만든 것처럼 보이게 했어요:
- * 검은 종이 영화 기록, 쿠폰 카드가 있는 카페 기록, 걱정 유리병, 포토스트립 제주 여행,
- * 보라 잉크 필사, 겨자색 종이 위 레코드 플레이리스트, 24시간 원형 시간표.
- * 그림과 사진은 public/images/seeds 에 있어요.
- */
-const BASE = import.meta.env?.BASE_URL ?? '/';
-const img = (name: string) => `${BASE}images/seeds/${name.includes('.') ? name : `${name}.svg`}`;
-const base = { diaryId: 'community', createdAt: '2026-11-20T09:00:00Z', publishedAt: '2026-11-20T09:00:00Z' };
+/** 테스트용 필렛 7장. 앱에는 들어가지 않고, 테스트에서만 다른 사람이 올린 필렛처럼 피드에 넣어요. */
+const img = (name: string) => `/images/seeds/${name.includes('.') ? name : `${name}.svg`}`;
+const base = { diaryId: 'their-diary', createdAt: '2026-11-20T09:00:00Z', publishedAt: '2026-11-20T09:00:00Z' };
 
 type TextOpts = { font?: string; color?: string; scale?: number; rotation?: number };
 const text = (id: string, x: number, y: number, width: number, value: string, o: TextOpts = {}): PageElement =>
@@ -33,9 +25,9 @@ const wave = (x1: number, x2: number, y: number, amp: number, bumps: number): Pt
 const starDoodle = (cx: number, cy: number, r: number): Pt[] =>
   Array.from({ length: 11 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; const k = i % 2 ? 0.45 : 1; return [cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k * 0.75]; });
 
-export const seedPages: DiaryPage[] = [
+export const samplePages: DiaryPage[] = [
   // 1. 영화 — 검은 종이에 흰 젤펜. 폴라로이드 한 장, 찢은 영화표, 금색 별 낙서
-  { ...base, id: 'seed-movie', authorId: 'midnight.reel', theme: 'white', backgroundAssetId: img('paper-black'),
+  { ...base, id: 'post-movie', authorId: 'midnight.reel', theme: 'white', backgroundAssetId: img('paper-black'),
     title: '엔딩 크레딧이 끝날 때까지',
     body: '「등대지기의 여름」 심야 상영.\n마지막 장면, 등대 불이 꺼질 때 객석 전체가 숨을 참았다.\n대사보다 침묵이 더 길었던 영화. 엔딩곡까지 완벽해서 N회차 관람 확정.',
     tags: ['영화', '리뷰', '밤', 'OST'],
@@ -55,7 +47,7 @@ export const seedPages: DiaryPage[] = [
     ] },
 
   // 2. 카페 — 분홍 종이에 사진 두 장, 곰돌이·딸기 스티커, 도장 7개 찍힌 쿠폰 카드
-  { ...base, id: 'seed-cafe', authorId: 'latte.note', theme: 'cream', backgroundAssetId: img('paper-pink'),
+  { ...base, id: 'post-cafe', authorId: 'latte.note', theme: 'cream', backgroundAssetId: img('paper-pink'),
     title: '비 오는 날, 작은 오븐에서',
     body: '연남동 골목 끝 초록 문 카페 ‘작은 오븐’.\n빗소리 들으면서 바닐라 라떼 한 모금, 얼그레이 스콘 한 입.\n다음엔 바스크 치즈케이크를 먹어봐야지.',
     tags: ['카페', '디저트', '주말', '일상'],
@@ -75,7 +67,7 @@ export const seedPages: DiaryPage[] = [
       ink('c-h', 'ballpoint', '#e8798f', 0.5, [[93, 26], [90.5, 23.6], [90.6, 22], [92, 21.6], [93, 22.8], [94, 21.6], [95.4, 22], [95.5, 23.6], [93, 26]]),
     ] },
   // 3. 개인 고민 — 연한 푸른 줄종이. 찢은 종이에 걱정을 적어 손그림 유리병에 넣는 구성, 회청색 연필 톤
-  { ...base, id: 'seed-worry', authorId: 'grey.cloud', theme: 'white', backgroundAssetId: img('paper-blue'),
+  { ...base, id: 'post-worry', authorId: 'grey.cloud', theme: 'white', backgroundAssetId: img('paper-blue'),
     title: '요즘 나, 잘 하고 있는 걸까',
     body: '나만 느린 것 같은 기분, 미뤄둔 일과 미뤄둔 연락.\n생각이 많아서 잠이 안 오는 밤이었다.\n그래도 오늘, 산책 20분은 했으니까. 그거면 충분하다고 적어둔다.',
     tags: ['고민', '마음', '기록', '밤'],
@@ -100,7 +92,7 @@ export const seedPages: DiaryPage[] = [
       ink('w-a2h', 'pencil', '#6e7a8c', 0.4, [[60.6, 56.4], [63, 56], [62.8, 58.6]]),
     ] },
   // 4. 여행 — 모래빛 종이에 세로 포토스트립, 원형 고무도장, 배표, 손그림 귤, 청록 점선 경로
-  { ...base, id: 'seed-travel', authorId: 'paper.trip', theme: 'white', backgroundAssetId: img('paper-sand'),
+  { ...base, id: 'post-travel', authorId: 'paper.trip', theme: 'white', backgroundAssetId: img('paper-sand'),
     title: '파도 소리로 일어난 아침',
     body: '제주 둘째 날. 숙소 창문을 열자마자 바다가 있었다.\n해안도로 자전거, 귤밭 옆 카페, 그리고 노을.\n아무 계획 없는 오후가 제일 좋았다.',
     tags: ['여행', '바다', '제주', '기록'],
@@ -117,7 +109,7 @@ export const seedPages: DiaryPage[] = [
     ],
     strokes: [ink('t-r0', 'ballpoint', '#2b6f8e', 0.5, [[20.0, 66.00], [21.6, 66.23]]), ink('t-r1', 'ballpoint', '#2b6f8e', 0.5, [[23.0, 66.12], [24.6, 66.47]]), ink('t-r2', 'ballpoint', '#2b6f8e', 0.5, [[26.0, 66.48], [27.6, 66.95]]), ink('t-r3', 'ballpoint', '#2b6f8e', 0.5, [[29.0, 67.08], [30.6, 67.67]]), ink('t-r4', 'ballpoint', '#2b6f8e', 0.5, [[32.0, 67.92], [33.6, 68.63]]), ink('t-r5', 'ballpoint', '#2b6f8e', 0.5, [[35.0, 69.00], [36.6, 69.83]]), ] },
   // 5. 소설 — 연보라 줄노트에 보라 잉크로 필사. 레이스 테이프, 압화, 형광펜 한 줄
-  { ...base, id: 'seed-novel', authorId: 'ink.and.page', theme: 'cream', backgroundAssetId: img('lined-lilac'),
+  { ...base, id: 'post-novel', authorId: 'ink.and.page', theme: 'cream', backgroundAssetId: img('lined-lilac'),
     title: '밑줄 긋고 싶은 문장들',
     body: '『겨울 정원의 편지』 완독. 286쪽.\n“기다림은 멈춰 서 있는 게 아니라, 아주 천천히 걸어가는 일이었다.”\n다 읽고 나서 창밖을 한참 봤다. 편지 쓰고 싶은 사람이 생겼다.',
     tags: ['책', '소설', '문장수집', '기록'],
@@ -137,7 +129,7 @@ export const seedPages: DiaryPage[] = [
     ] },
 
   // 6. 음악 — 겨자색 종이에 반쯤 꺼낸 레코드판, 굵은 붓글씨 제목, 코발트 펜 가사, 물결 낙서
-  { ...base, id: 'seed-music', authorId: 'side.b.tape', theme: 'white', backgroundAssetId: img('paper-mustard'),
+  { ...base, id: 'post-music', authorId: 'side.b.tape', theme: 'white', backgroundAssetId: img('paper-mustard'),
     title: '새벽 2시의 플레이리스트',
     body: '잠이 안 와서 만든 새벽 플레이리스트.\n창밖의 비, 막차의 온도, 잠 못 드는 우리, 새벽 세 시, 다시 봄.\n가사 한 줄이 오늘의 나를 대신 말해줄 때가 있다. 좋아하는 영화 OST도 한 곡 넣었다.',
     tags: ['음악', '플레이리스트', 'OST', '밤'],
@@ -152,7 +144,7 @@ export const seedPages: DiaryPage[] = [
       ink('u-wave', 'ballpoint', '#1b1b1b', 0.5, wave(8, 92, 85, 1, 7)),
     ] },
   // 7. 공부 — 크림 종이 위 손그림 24시간 원형 시간표, 색 인덱스 탭, 커피 낙서, 시간대별 메모
-  { ...base, id: 'seed-study', authorId: 'mint.planner', theme: 'mint', backgroundAssetId: img('paper-cream'),
+  { ...base, id: 'post-study', authorId: 'mint.planner', theme: 'mint', backgroundAssetId: img('paper-cream'),
     title: '기말고사 D-14 플랜',
     body: '기말고사까지 2주. 통계 3단원 문제풀이, 영어 단어 Day 11–15 끝.\n전공 리포트 초안과 오답노트는 내일로.\n오늘의 집중 시간 4시간 30분. 졸릴 땐 10분만 엎드려 자기.',
     tags: ['공부', '시험', '계획', '기록'],
@@ -179,17 +171,3 @@ export const seedPages: DiaryPage[] = [
       ink('d-ul', 'highlighter', '#f6d38b', 3, [[8, 10.2], [52, 10]]),
     ] },
 ];
-
-const isSeed = (p: DiaryPage) => p.diaryId === 'community';
-
-/** 예전에 저장된 기기에도 지금의 예시 필렛이 보이도록, 예시만 새것으로 바꿔요. 내 필렛과 보관은 그대로예요. */
-export function withCurrentSeeds(data: AppData): AppData {
-  const ids = new Set(seedPages.map(p => p.id));
-  return {
-    ...data,
-    published: [...data.published.filter(p => !isSeed(p)), ...structuredClone(seedPages)],
-    savedIds: data.savedIds.filter(id => !id.startsWith('seed-') || ids.has(id)),
-  };
-}
-
-export function initialData(): AppData { return { version:1,profile:{id:'me',handle:'my.little.days',bio:'평범한 하루를, 조금 더 오래.'},diaries:[{id:'my-diary',title:'내 작은 날들',cover:'charcoal'},{id:'my-notes',title:'문득 떠오른 생각',cover:'linen'}],drafts:[],published:structuredClone(seedPages),savedIds:[] }; }

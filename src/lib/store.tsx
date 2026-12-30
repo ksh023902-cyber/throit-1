@@ -2,7 +2,7 @@ import { t } from './i18n';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppData, DiaryPage, Profile } from '../types';
 import { stickerLibrary } from './stickerLibrary';
-import { initialData, withCurrentSeeds } from './seed';
+import { initialData, withoutSamples } from './initialData';
 import { deleteState, readState, writeState } from './storage';
 import { useAuth } from './auth';
 import { stampChanges } from './syncMerge';
@@ -19,7 +19,7 @@ export function StoreProvider({children}:{children:ReactNode}) {const [data,setD
  const auth=useAuth();const account=auth.status==='loading'?null:auth.status==='signedIn'&&auth.user?auth.user.uid:'';const key=account?`app:${account}`:'app';const keyRef=useRef(key);
  const [storageMode,setStorageMode]=useState<StorageMode>('device');const syncRef=useRef<ReturnType<typeof startSync>|null>(null);
  useEffect(()=>{if(account===null)return;let active=true;setReady(false);setStorageMode(account?'checking':'device');forgetPlan();
-  void queue.current.catch(()=>{}).then(()=>loadAccount(key,account)).then(saved=>{if(!active)return;keyRef.current=key;const next=saved?.version===1?withCurrentSeeds(saved):initialData();ref.current=next;setData(next);setReady(true);
+  void queue.current.catch(()=>{}).then(()=>loadAccount(key,account)).then(saved=>{if(!active)return;keyRef.current=key;const next=saved?.version===1?withoutSamples(saved):initialData();ref.current=next;setData(next);setReady(true);
    if(account){const s=startSync(account,{get:()=>ref.current,apply:d=>{if(!active)return Promise.resolve();return persist(d);},onActive:on=>{if(active)setStorageMode(on?'cloud':'device');}});syncRef.current=s;void refreshPlan().then(watchPurchases);}
   }).catch(()=>{if(active){keyRef.current=key;setError(t('기기 저장소를 열지 못했어요. 브라우저의 저장소 설정을 확인해주세요.'));setReady(true);}});
   return()=>{active=false;syncRef.current?.stop();syncRef.current=null;};},[account,key]);

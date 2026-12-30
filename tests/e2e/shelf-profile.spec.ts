@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './feed';
 test('the bookshelf is a profile page that shows my pages directly; profile edit reorders and hides them, and it survives a reload',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');
  const nav=page.getByRole('navigation',{name:'하단 메뉴'});const shelf=()=>nav.getByRole('button',{name:'책장',exact:true}).click();await shelf();
  await expect(page.getByRole('heading',{name:'@my.little.days'})).toBeVisible();await expect(page.locator('.book-cover')).toHaveCount(0);

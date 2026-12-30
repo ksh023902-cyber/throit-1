@@ -1,24 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialData, seedPages, withCurrentSeeds } from '../src/lib/seed.ts';
+import { initialData, withoutSamples } from '../src/lib/initialData.ts';
+import { stickerLibrary } from '../src/lib/stickerLibrary.ts';
+import { samplePages } from './fixtures/pages.ts';
+const withPosts=()=>({...initialData(),published:structuredClone(samplePages)});
 import { newPage, publishPage, recommendPages, searchPages, tagsFrom } from '../src/lib/domain.ts';
 test('publish creates an independent snapshot, drafts stay out of discovery',()=>{const d=initialData(),p=newPage('my-diary','me');p.title='오직 나의 초안';p.body='숨겨진 기록';d.drafts.push(p);assert.equal(searchPages(d.published,'숨겨진').length,0);const posted=publishPage(d,p);p.body='바뀐 초안';assert.equal(searchPages(posted.published,'숨겨진').length,1);assert.equal(searchPages(posted.published,'바뀐').length,0);assert.equal(posted.published.filter(x=>x.authorId==='me').length,1);assert.equal(publishPage(posted,p).published.filter(x=>x.id===p.id).length,1);});
-test('rank recommendations by shared saved tags, with saved entries last',()=>{const d=initialData();assert.equal(recommendPages(d.published,['seed-movie'])[0].id,'seed-music');assert.equal(recommendPages(d.published,['seed-movie']).at(-1)?.id,'seed-movie');});
-test('search title, tags, body and text elements; require all query terms',()=>{const d=initialData();assert.equal(searchPages(d.published,'#소설')[0].id,'seed-novel');assert.equal(searchPages(d.published,'해안도로')[0].id,'seed-travel');assert.equal(searchPages(d.published,'충분해')[0].id,'seed-worry');assert.equal(searchPages(d.published,'작은 오븐')[0].id,'seed-cafe');assert.equal(searchPages(d.published,'소설 해안도로').length,0);assert.deepEqual(tagsFrom('#일상, 일상 #밤'),['일상','밤']);});
+test('rank recommendations by shared saved tags, with saved entries last',()=>{const d=withPosts();assert.equal(recommendPages(d.published,['post-movie'])[0].id,'post-music');assert.equal(recommendPages(d.published,['post-movie']).at(-1)?.id,'post-movie');});
+test('search title, tags, body and text elements; require all query terms',()=>{const d=withPosts();assert.equal(searchPages(d.published,'#소설')[0].id,'post-novel');assert.equal(searchPages(d.published,'해안도로')[0].id,'post-travel');assert.equal(searchPages(d.published,'충분해')[0].id,'post-worry');assert.equal(searchPages(d.published,'작은 오븐')[0].id,'post-cafe');assert.equal(searchPages(d.published,'소설 해안도로').length,0);assert.deepEqual(tagsFrom('#일상, 일상 #밤'),['일상','밤']);});
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fontOf, googleFontsUrl, textFonts } from '../src/lib/fonts.ts';
 test('text fonts: unknown or missing fonts fall back to the pen handwriting, and every font is loaded by the stylesheet',()=>{assert.equal(fontOf(undefined).family,'Nanum Pen Script');assert.equal(fontOf('없는 글꼴').id,'pen');assert.ok(textFonts.length>=12);assert.equal(new Set(textFonts.map(f=>f.id)).size,textFonts.length);const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');assert.ok(css.includes(`@import url('${googleFontsUrl()}')`));});
-test('every sample page has its own look, and old devices get the new samples without losing my pages',()=>{const topics=seedPages.flatMap(p=>p.tags);assert.ok(['영화','소설','고민','여행','음악','카페','공부'].every(t=>topics.includes(t)));assert.equal(new Set(seedPages.map(p=>p.backgroundAssetId)).size,seedPages.length);const old=initialData();old.published=[{...old.published[0],id:'seed-tea',authorId:'slow.sunday'}];const mine=publishPage(old,{...newPage('my-diary','me'),title:'내 필렛'});mine.savedIds=['seed-tea','seed-movie'];const next=withCurrentSeeds(mine);assert.deepEqual(next.published.map(p=>p.id).slice(1),seedPages.map(p=>p.id));assert.equal(next.published[0].title,'내 필렛');assert.deepEqual(next.savedIds,['seed-movie']);});
+test('a new feed has no sample pages, and samples saved by older versions are removed without losing my pages or the picture stickers',()=>{const fresh=initialData();assert.deepEqual(fresh.published,[]);const old={...initialData(),published:samplePages.map(p=>({...p,id:p.id.replace('post-','seed-'),diaryId:'community'}))};const mine=publishPage(old,{...newPage('my-diary','me'),title:'내 필렛'});mine.savedIds=['seed-movie','someone-post'];const next=withoutSamples(mine);assert.deepEqual(next.published.map(p=>p.title),['내 필렛']);assert.deepEqual(next.savedIds,['someone-post']);assert.deepEqual(next.drafts,mine.drafts);
+ assert.deepEqual(stickerLibrary(fresh),stickerLibrary(old));assert.equal(stickerLibrary(fresh).length,28);});
 import { arrangeShelf, visiblePages } from '../src/lib/domain.ts';
 test('profile edit reorders my pages and hides them from the bookshelf without touching other people\'s hidden pages',()=>{const d=initialData();const a={...newPage('my-diary','me'),title:'첫째'},b={...newPage('my-diary','me'),title:'둘째'},c={...newPage('my-notes','me'),title:'메모'};d.drafts.push(a,b,c);d.hiddenIds=['someone-else'];
- const next=arrangeShelf(d,{pageOrder:[b.id,c.id,a.id],hiddenPageIds:[a.id,'seed-movie']});
+ const next=arrangeShelf(d,{pageOrder:[b.id,c.id,a.id],hiddenPageIds:[a.id,'post-movie']});
  assert.deepEqual(next.drafts.map(x=>x.title),['둘째','메모','첫째']);assert.deepEqual(next.hiddenIds,['someone-else',a.id]);assert.deepEqual(visiblePages(next).map(x=>x.title),['둘째','메모']);
  const back=arrangeShelf(next,{pageOrder:[],hiddenPageIds:[]});assert.deepEqual(back.drafts.map(x=>x.title),['둘째','메모','첫째']);assert.deepEqual(back.hiddenIds,['someone-else']);assert.equal(visiblePages(back).length,3);});
 import { readdirSync } from 'node:fs';
 import { en, t, setLang } from '../src/lib/i18n.ts';
 test('every Korean UI string has an English translation, and t() fills placeholders',()=>{
- const root=new URL('../src/',import.meta.url),skip=/seed\.ts$|domain\.ts$|i18n\.ts$|moderation\.ts$/,missing:string[]=[];
+ const root=new URL('../src/',import.meta.url),skip=/initialData\.ts$|domain\.ts$|i18n\.ts$|moderation\.ts$/,missing:string[]=[];
  const walk=(dir:URL):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(`${e.name}/`,dir)):/\.tsx?$/.test(e.name)?[fileURLToPath(new URL(e.name,dir))]:[]);
  for(const file of walk(root).filter(f=>!skip.test(f)))for(let line of readFileSync(file,'utf8').split('\n')){
   if(/^\s*(\/\*\*|\*|\/\/)/.test(line))continue;
@@ -103,12 +107,12 @@ test('blocked words: catches disguised spellings, leaves ordinary words alone, a
  const p=newPage('d','me');assert.ok(!pageHasBlockedText(p));
  assert.ok(pageHasBlockedText({...p,tags:['씨발']}));
  assert.ok(pageHasBlockedText({...p,elements:[{id:'s',kind:'sticker',x:0,y:0,width:1,rotation:0,attachment:{kind:'text',text:'씨발'}}]}));
- assert.ok(!seedPages.some(pageHasBlockedText));
+ assert.ok(!samplePages.some(pageHasBlockedText));
  const sql=readFileSync(new URL('../supabase/moderation.sql',import.meta.url),'utf8');
  assert.deepEqual([...sql.matchAll(/^    '\((.*)\)',?$/gm)].map(m=>m[1]),BLOCKED_PATTERNS);
 });
 test('deleting a posted fillet removes it everywhere, leaves a sync record, and never touches other people\'s fillets',()=>{
- const p={...newPage('my-diary','me'),title:'지울 필렛'},d0=initialData();d0.drafts.push(p);
+ const p={...newPage('my-diary','me'),title:'지울 필렛'},d0=withPosts();d0.drafts.push(p);
  const d={...publishPage(d0,p),hiddenIds:[p.id],savedIds:[p.id]};
  const next=stampChanges(d,deletePage(d,p.id));
  assert.ok(![...next.drafts,...next.published].some(x=>x.id===p.id));assert.deepEqual([next.hiddenIds,next.savedIds],[[],[]]);

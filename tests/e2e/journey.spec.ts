@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './feed';
 
 const nav = (page: Page) => page.getByRole('navigation', { name: '하단 메뉴' });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });

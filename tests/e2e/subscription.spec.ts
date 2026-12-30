@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { addFeed, test, expect, type Page } from './feed';
 
 type Opts = { plan?: 'free' | 'basic' | 'premium'; limit?: number | null; used?: number; store?: boolean; redeem?: string; serverFull?: boolean; subscriptions?: boolean };
 /** 가짜 로그인·서버·App Store·광고. __log에 부른 일을 적어요. */
@@ -23,7 +23,7 @@ const mock = (o: Opts) => {
   w.__throitAds = { show: async (bottom: number, onHeight: (h: number) => void) => { log.push(['ad', bottom]); onHeight(60); }, hide: async () => { log.push(['no-ad']); } };
   const comments: any[] = [];
   w.__throitSocial = {
-    feed: async () => ({ pages: [], authors: [] }), authors: async () => [], postStats: async (ids: string[]) => Object.fromEntries(ids.map(id => [id, { likes: 0, comments: 0, liked: false }])), setLike: async () => {}, comments: async () => [...comments],
+    feed: async () => ({ pages: w.__feedPages, authors: [] }), authors: async () => [], postStats: async (ids: string[]) => Object.fromEntries(ids.map(id => [id, { likes: 0, comments: 0, liked: false }])), setLike: async () => {}, comments: async () => [...comments],
     addComment: async (postId: string, userId: string, body: string) => { if (o.serverFull) { quota.used = quota.limit!; throw { message: 'throit_limit_comments' }; } const c = { id: 'c' + comments.length, postId, userId, body, createdAt: new Date().toISOString() }; comments.push(c); return c; },
     deleteComment: async () => {}, followStats: async () => ({ followers: 0, following: 0, iFollow: false }), setFollow: async () => {}, saveProfile: async () => {}, uploadMedia: async (_: string, id: string) => 'https://cdn.example/' + id,
     savePost: async (_: string, p: any) => { log.push(['post', p.title]); }, report: async () => {}, blocks: async () => [], setBlock: async () => {},
@@ -105,8 +105,8 @@ test('cancelled purchase and a subscription owned by another account change noth
 });
 
 test('web: no purchase buttons; subscriptions switched off: no limits, ads or subscription row', async ({ browser }) => {
-  const web = await browser.newPage(); await open(web, { store: false });
+  const web = await browser.newPage(); await addFeed(web); await open(web, { store: false });
   await nav(web, '책장'); await web.getByRole('button', { name: '설정 열기' }).click(); await expect(web.getByRole('group', { name: '언어' })).toBeVisible(); await expect(web.getByRole('group', { name: '구독' })).toHaveCount(0); await web.close();
-  const off = await browser.newPage(); await open(off, { subscriptions: false, used: 9, limit: 1 });
+  const off = await browser.newPage(); await addFeed(off); await open(off, { subscriptions: false, used: 9, limit: 1 });
   await off.locator('.feed-pin').first().getByRole('button', { name: '댓글 보기 (0)' }).click(); await comment(off, '자유'); await expect(off.locator('.comment')).toHaveCount(1); expect(await log(off, 'ad')).toHaveLength(0); await off.close();
 });

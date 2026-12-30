@@ -47,19 +47,19 @@ const me = () => getAuthState().user?.uid;
 export const socialError = () => t('지금은 반영하지 못했어요. 잠시 후 다시 시도해주세요.');
 
 // 화면 여러 곳이 같은 숫자를 보도록 한곳에 모아 둬요.
-type State = { remote: DiaryPage[]; authors: Record<string, SocialAuthor>; stats: Record<string, PostStat>; follows: Record<string, FollowStat>; blocked: string[]; reported: string[] };
+type State = { feedReady: boolean; remote: DiaryPage[]; authors: Record<string, SocialAuthor>; stats: Record<string, PostStat>; follows: Record<string, FollowStat>; blocked: string[]; reported: string[] };
 // 차단한 사람과 신고한 글은 이 기기에도 기억해서 바로 가려요.
 const BLOCK_KEY = 'throit-blocked', REPORT_KEY = 'throit-reported';
 const readList = (k: string): string[] => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } };
 const writeList = (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 이번 방문 동안은 가려져요 */ } };
-let state: State = { remote: [], authors: {}, stats: {}, follows: {}, blocked: typeof localStorage === 'undefined' ? [] : readList(BLOCK_KEY), reported: typeof localStorage === 'undefined' ? [] : readList(REPORT_KEY) };
+let state: State = { feedReady: false, remote: [], authors: {}, stats: {}, follows: {}, blocked: typeof localStorage === 'undefined' ? [] : readList(BLOCK_KEY), reported: typeof localStorage === 'undefined' ? [] : readList(REPORT_KEY) };
 const listeners = new Set<(s: State) => void>();
 const set = (fn: (s: State) => Partial<State>) => { state = { ...state, ...fn(state) }; listeners.forEach(f => f(state)); };
 export function useSocial(): State { const [s, setS] = useState(state); useEffect(() => { listeners.add(setS); setS(state); return () => { listeners.delete(setS); }; }, []); return s; }
 const addAuthors = (list: SocialAuthor[]) => set(s => ({ authors: { ...s.authors, ...Object.fromEntries(list.map(a => [a.id, a])) } }));
 
-/** 다른 사람이 올린 필렛을 불러와요. 준비가 안 됐으면 예시 필렛만 보여요. */
-export async function refreshFeed() { const a = await loadSocial(); if (!a) return; try { const { pages, authors } = await a.feed(); addAuthors(authors); set(() => ({ remote: pages })); } catch { /* 표가 아직 없으면 예시만 보여줘요 */ } }
+/** 다른 사람이 올린 필렛을 불러와요. 불러오기가 끝나기 전에는 피드가 비었다고 알리지 않아요. */
+export async function refreshFeed() { try { const a = await loadSocial(); if (a) { const { pages, authors } = await a.feed(); addAuthors(authors); set(() => ({ remote: pages })); } } catch { /* 불러오지 못하면 있던 것만 보여요 */ } finally { set(() => ({ feedReady: true })); } }
 export async function loadStats(ids: string[]) { const a = await loadSocial(); if (!a || !ids.length) return; try { const s = await a.postStats(ids, me()); set(st => ({ stats: { ...st.stats, ...s } })); } catch { /* 숫자는 0으로 보여요 */ } }
 export async function loadFollow(target: string) { const a = await loadSocial(); if (!a || !target) return; try { const f = await a.followStats(target, me()); set(s => ({ follows: { ...s.follows, [target]: f } })); } catch { /* 숫자는 0으로 보여요 */ } }
 

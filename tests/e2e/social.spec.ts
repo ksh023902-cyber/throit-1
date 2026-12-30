@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './feed';
 
 /** 가짜 서버: 좋아요·댓글·팔로우를 메모리에 기억해요. signedIn이면 가짜 계정으로 로그인한 상태예요. */
 const mockSocial = (signedIn: boolean) => {
@@ -11,7 +11,7 @@ const mockSocial = (signedIn: boolean) => {
   w.__throitSync = { isSubscriber: async () => !w.__free, pull: async () => ({ records: [], state: null }), push: async () => {}, uploadMedia: async () => {}, downloadMedia: async () => null };
   if (signedIn) w.__throitAuth = { onChange: (cb: any) => { setTimeout(() => cb(user), 0); return () => {}; }, signIn: async () => null, signUpEmail: async () => ({ needsConfirm: true, result: null }), signInEmail: async () => null, resetPassword: async () => {}, updatePassword: async () => {}, signOut: async () => {}, deleteAccount: async () => {} };
   w.__throitSocial = {
-    feed: async () => ({ pages: [], authors: [] }),
+    feed: async () => ({ pages: w.__feedPages, authors: [] }),
     authors: async () => [],
     postStats: async (ids: string[], me?: string) => Object.fromEntries(ids.map(id => [id, { likes: [...likes].filter(k => k.startsWith(id + '|')).length, comments: comments.filter(c => c.postId === id).length, liked: likes.has(id + '|' + me) }])),
     setLike: async (id: string, me: string, on: boolean) => { if (on) likes.add(id + '|' + me); else likes.delete(id + '|' + me); },

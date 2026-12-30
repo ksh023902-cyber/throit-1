@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './feed';
 
 test('on a phone, an opened fillet fills the screen, and sticker stories only open after the page is opened', async ({ page }) => {
   await page.goto('/');

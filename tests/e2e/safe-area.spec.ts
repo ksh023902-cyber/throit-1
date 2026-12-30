@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './feed';
 
 test('scrolled content stays hidden behind the status bar area', async ({ page }) => {
   await page.goto('/');
