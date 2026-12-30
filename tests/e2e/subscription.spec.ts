@@ -72,6 +72,15 @@ test('free limit: the last comment goes through, the next one opens the subscrib
   await comment(page, '하나 더'); await expect(dialog(page)).toContainText('이번 달 댓글 2/2'); await expect(page.locator('.comment')).toHaveCount(1);
 });
 
+test('the ad stays right above the bottom menu even when a window closes with the keyboard up', async ({ page }) => {
+  await open(page); await expect.poll(() => lastAd(page)).toBe('ad');
+  await page.locator('.feed-pin').first().getByRole('button', { name: '댓글 보기 (0)' }).click(); await expect.poll(() => lastAd(page)).toBe('no-ad');
+  // iOS는 키보드가 뜨면 화면에 고정된 메뉴를 위로 밀어 올려요.
+  await page.addStyleTag({ content: '.bottom-nav{transform:translateY(-60px)}' });
+  await page.getByRole('dialog', { name: '댓글' }).getByRole('button', { name: '닫기' }).click(); await expect.poll(() => lastAd(page)).toBe('ad');
+  expect((await log(page, 'ad')).map((x: any) => x[1])).toEqual([68, 68]);
+});
+
 test('the server has the last word: a refused comment opens the subscribe window', async ({ page }) => {
   await open(page, { used: 0, limit: 2, serverFull: true });
   await page.locator('.feed-pin').first().getByRole('button', { name: '댓글 보기 (0)' }).click(); await comment(page, '다른 기기에서 다 씀');

@@ -40,8 +40,9 @@ export function useBanner(on: boolean) {
     let live = true;
     run(async a => {
       if (!live) return;
-      const nav = document.querySelector('.bottom-nav'), safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-      await a.show(nav ? Math.round(window.innerHeight - nav.getBoundingClientRect().top - safe) : 0, h => { if (live) setHeight(h); });
+      // 메뉴는 늘 화면 맨 아래에 있어서 높이만 재요. 위치로 재면 키보드가 떠 있을 때 배너가 화면 가운데로 올라가요.
+      const nav = document.querySelector<HTMLElement>('.bottom-nav'), safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
+      await a.show(nav ? Math.round(nav.offsetHeight - safe) : 0, h => { if (live) setHeight(h); });
     });
     return () => { live = false; setHeight(0); run(a => a.hide()); };
   }, [on]);
