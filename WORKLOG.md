@@ -39,6 +39,7 @@
 | 2026-12-30 | Dot | WORKLOG.md | Apple provider 및 callback 확인, 로컬 키 파일 부재로 대기 상태 기록 | (이 커밋) |
 | 2026-12-30 | Dot | WORKLOG.md | Claude 최신 인계 확인, 보안 설정 변경 없음 및 중복 작업 중지 전달 | (이 커밋) |
 | 2026-12-30 | Dot | WORKLOG.md | 새 Apple 키 다운로드 확인 및 Supabase 수동 입력 중 대기 | (이 커밋) |
+| 2026-12-30 | Claude | ios/App/App.xcodeproj/project.pbxproj | Xcode 자동 서명 팀 지정. 서명 없는 Release Archive 성공 확인(단위 23개, e2e 68개 통과). Mac에 서명용 Apple 계정이 없어 서명된 Archive는 세현님 로그인 뒤에 진행. 업로드·심사 제출은 하지 않음 | 7db66b9 |
 
 ## 대기 중
 
