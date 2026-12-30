@@ -26,6 +26,8 @@ export const en: Record<string, string> = {
   '배경을 적용하지 못했어요. 다시 시도해주세요.': 'Could not apply the background. Please try again.', '배경 조절': 'Adjust background', '배경 위치와 크기 조절': 'Adjust background position and size', '배경 미리보기': 'Background preview', '이미지를 열지 못했어요.': 'Could not open the image.',
   // 페이지
   '필렛 사진': 'Fillet photo', '사진 불러오는 중': 'Loading photo', '이미지 스티커': 'Image sticker', '스티커 불러오는 중': 'Loading sticker', '{title} 크게 보기': 'View {title} larger', '필렛 배경': 'Fillet background', '{kind} 선택: {text}': 'Select {kind}: {text}', '글': 'Text', '사진': 'Photo', '스티커': 'Sticker', '영상': 'Video', '{kind} 크기 조절': 'Resize {kind}', '{kind} 각도 조절': 'Rotate {kind}', '스티커 속 이야기 바꾸기': 'Change the story in the sticker', '스티커 속 이야기 넣기': 'Add a story to the sticker', '스티커 속 이야기': 'Story in the sticker', '스티커 열기: {name}': 'Open sticker: {name}', '제목 없는 필렛': 'Untitled fillet', '보관됨': 'Saved', '보관하기': 'Save',
+  // 앞뒤 순서
+  '앞뒤 순서': 'Layer order', '맨 앞으로': 'To front', '한 칸 앞으로': 'Forward', '한 칸 뒤로': 'Backward', '맨 뒤로': 'To back',
   // 펜
   '펜 설정': 'Pen settings', '펜 종류': 'Pen type', '펜 색상': 'Pen color', '색 직접 고르기': 'Pick a custom color', '펜 굵기': 'Pen thickness',
   '볼펜': 'Ballpoint', '굵기가 일정한 펜': 'A pen with even thickness', '만년필': 'Fountain pen', '천천히 그으면 굵고, 빨리 그으면 가늘어져요': 'Thick when slow, thin when fast', '붓펜': 'Brush pen', '끝이 뾰족하게 빠지는 붓 느낌': 'A brush feel with pointed ends', '연필': 'Pencil', '얇고 반투명해서 겹치면 진해져요': 'Thin and translucent, darker where it overlaps', '형광펜': 'Highlighter', '투명하게 글씨 위에 칠할 수 있어요': 'Paint over writing transparently',

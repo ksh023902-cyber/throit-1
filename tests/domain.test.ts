@@ -119,3 +119,15 @@ import { isMediaUrl } from '../src/lib/domain.ts';
 test('sample pictures load on the website too, where paths start with ./',()=>{for(const id of ['/images/seeds/a.svg','./images/seeds/a.svg','https://x/y','blob:1'])assert.ok(isMediaUrl(id),id);for(const id of [undefined,'','3f2b6c1e-0000','.hidden'])assert.ok(!isMediaUrl(id),String(id));});
 import { asSymbol } from '../src/lib/stickerLibrary.ts';
 test('symbols iOS would draw as emoji are marked as plain text, only once',()=>{assert.equal(asSymbol('✳'),'✳\uFE0E');assert.equal(asSymbol('✈☁'),'✈\uFE0E☁\uFE0E');assert.equal(asSymbol('✳\uFE0E'),'✳\uFE0E');assert.equal(asSymbol('안녕 😀'),'안녕 😀');});
+import { isLead, moveLayer } from '../src/lib/layers.ts';
+test('layer moves reorder pieces, skip ones that do not overlap, and keep text the same size',()=>{
+ const el=(id:string,kind:'text'|'sticker'='sticker')=>({id,kind,x:0,y:0,width:10,rotation:0});
+ const p={...newPage('d','me'),elements:[el('a'),el('b'),el('c'),el('d')]};const ids=(l:{id:string}[])=>l.map(e=>e.id).join('');
+ assert.equal(ids(moveLayer(p,'b','front')),'acdb');assert.equal(ids(moveLayer(p,'c','back')),'cabd');
+ assert.equal(ids(moveLayer(p,'b','forward')),'acbd');assert.equal(ids(moveLayer(p,'c','backward')),'acbd');
+ assert.equal(ids(moveLayer(p,'a','forward',o=>o==='c')),'bcad');assert.equal(ids(moveLayer(p,'d','backward',o=>o==='b')),'adbc');
+ assert.equal(moveLayer(p,'d','front'),p.elements);assert.equal(moveLayer(p,'a','backward'),p.elements);
+ const q={...p,elements:[el('t','text'),el('s')]};assert.ok(isLead(q,'t'));
+ const back=moveLayer(q,'s','back');assert.equal(ids(back),'st');assert.ok(Math.abs(back[1].scale!*6.5-8.6)<.01);
+ assert.ok(Math.abs(moveLayer({...q,elements:back},'t','back')[0].scale!-1)<.001);
+});

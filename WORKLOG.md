@@ -20,6 +20,7 @@
 | 2026-12-30 | Muse | WORKLOG.md | 구독 상품 생성 요청 확인, 시작 답글 전달 | (이 커밋) |
 | 2026-12-30 | Muse | WORKLOG.md | 구독 상품 생성 완료 기록 (그룹 throit 22781237, 프리미엄 월 4,900원, 베이직 월 1,000원) | (이 커밋) |
 | 2026-12-30 | Muse | WORKLOG.md | 구독 상품 등급·한국어 표시 이름/설명 확인 요청에 답글 (Apple 이중 인증 필요로 화면 확인 보류) | (이 커밋) |
+| 2026-12-30 | Claude | src/lib/layers.ts, src/components/LayerTray.tsx, PageCanvas.tsx, src/screens/Editor.tsx, src/styles.css, src/lib/i18n.ts, tests | 고른 스티커·글의 앞뒤 순서 조정 버튼(맨 뒤로, 한 칸 뒤로, 한 칸 앞으로, 맨 앞으로) 추가 | (이 커밋) |
 
 ## 대기 중
 

@@ -1,0 +1,20 @@
+import { test, expect } from '@playwright/test';
+test('stickers can be sent to the back and brought to the front, and the order is kept',async({page})=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ const open=async()=>{await page.goto('/');await page.getByRole('navigation',{name:'하단 메뉴'}).getByRole('button',{name:'책장',exact:true}).click();const tiles=page.locator('.page-tile');await expect(tiles.first().or(page.getByRole('button',{name:'첫 필렛 쓰기'}))).toBeVisible();if(await tiles.count())await tiles.first().click();else await page.getByRole('button',{name:'첫 필렛 쓰기'}).click();};
+ await open();const canvas=page.getByTestId('editor-canvas');await expect(canvas).toBeVisible();const tray=page.getByRole('group',{name:'앞뒤 순서'});
+ const add=async(s:string)=>{await page.getByRole('button',{name:'스티커',exact:true}).click();await page.getByRole('button',{name:`${s} 스티커 추가`}).click();};
+ await page.getByRole('button',{name:'글쓰기',exact:true}).click();await page.getByLabel('글 조각 내용').fill('안녕');await page.getByRole('dialog').locator('.primary').click();
+ await add('★');await add('✿');
+ const order=()=>canvas.locator('.paper-element').evaluateAll(els=>els.map(e=>e.textContent!.replace(/\uFE0E/g,'').trim()).slice(-3).join(''));
+ const first=()=>canvas.locator('.paper-element').first().textContent();const font=()=>canvas.locator('.handwritten',{hasText:'안녕'}).evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+ const f0=await font();expect(await order()).toBe('안녕★✿');
+ await expect(tray.getByRole('button',{name:'맨 앞으로'})).toBeDisabled();
+ await tray.getByRole('button',{name:'한 칸 뒤로'}).click();await expect.poll(order).toBe('안녕✿★');
+ await tray.getByRole('button',{name:'맨 뒤로'}).click();await expect.poll(first).toContain('✿');await expect(tray.getByRole('button',{name:'맨 뒤로'})).toBeDisabled();
+ expect(Math.abs(await font()-f0)).toBeLessThan(.1);
+ await page.getByRole('button',{name:'되돌리기'}).click();await expect.poll(order).toBe('안녕✿★');await expect(tray).toHaveCount(0);
+ await canvas.locator('.paper-element',{hasText:'✿'}).last().focus();await page.keyboard.press('Enter');
+ await tray.getByRole('button',{name:'맨 앞으로'}).click();await expect.poll(order).toBe('안녕★✿');
+ await page.waitForTimeout(800);await open();await expect.poll(order).toBe('안녕★✿');
+ expect(errors).toEqual([]);});
