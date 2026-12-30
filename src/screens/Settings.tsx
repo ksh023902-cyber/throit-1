@@ -4,12 +4,13 @@ import { canPurchase, manageSubscription } from '../lib/purchases';
 import { APP_STORE_URL } from '../lib/plans';
 import { CONTACT_EMAIL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { storeError } from '../components/SubscribeModal';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
 import { authErrorMessage, deleteAccount, resetPassword, signIn, signInEmail, signOutAccount, signUpEmail, useAuth, type AuthProviderId } from '../lib/auth';
-import { countries, guessRegion, signupLanguages } from '../lib/region';
+import { guessRegion } from '../lib/region';
 import { useStore } from '../lib/store';
 import { Modal } from '../components/Modal';
+import { SignupFields } from '../components/SignupFields';
 
 const providerName: Record<AuthProviderId, string> = { google: 'Google', apple: 'Apple' };
 const GoogleMark = () => <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
@@ -25,7 +26,6 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [agreed, setAgreed] = useState(false), [region, setRegion] = useState(guessRegion);
-  const lang = getLang(), countryList = useMemo(countries, [lang]);
   const off = auth.status === 'off';
   const needAgree = mode === 'signup' && !agreed;
 
@@ -78,11 +78,7 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
       {(['login', 'signup'] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'active' : ''} onClick={() => { setMode(m); setError(''); setInfo(''); }}>{m === 'login' ? t('로그인') : t('회원가입')}</button>)}
     </div>
     <div className="account-buttons" role="tabpanel" aria-label={mode === 'login' ? t('로그인') : t('회원가입')}>
-      {mode === 'signup' && <label className="account-agree"><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} /><span><a href={TERMS_URL} target="_blank" rel="noreferrer">{t('이용약관')}</a> · <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{t('개인정보처리방침')}</a> {t('동의')}</span></label>}
-      {mode === 'signup' && <div className="account-region">
-        <label className="field"><span>{t('언어')}</span><select autoComplete="off" value={region.language} onChange={e => setRegion(r => ({ ...r, language: e.target.value }))} disabled={off}>{signupLanguages.map(l => <option key={l.id} value={l.id} lang={l.id}>{l.label}</option>)}</select></label>
-        <label className="field"><span>{t('국가')}</span><select autoComplete="country" value={region.country} onChange={e => setRegion(r => ({ ...r, country: e.target.value }))} disabled={off}><option value="">{t('선택 안 함')}</option>{countryList.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-      </div>}
+      {mode === 'signup' && <SignupFields agreed={agreed} onAgree={setAgreed} region={region} onRegion={setRegion} disabled={off} />}
       {(['google', 'apple'] as const).map(p => <button key={p} type="button" className={`sso-btn ${p}`} disabled={off || auth.status === 'loading' || !!busy || needAgree} onClick={() => start(p)}>
         {p === 'google' ? <GoogleMark /> : <AppleMark />}
         <span>{busy === p ? t('로그인 중…') : mode === 'login' ? t('{provider}로 로그인', { provider: providerName[p] }) : t('{provider}로 가입하기', { provider: providerName[p] })}</span>

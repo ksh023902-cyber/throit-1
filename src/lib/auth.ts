@@ -5,20 +5,23 @@ import { t } from './i18n';
 import type { Region } from './region';
 
 export type AuthProviderId = 'google' | 'apple';
-export type AuthUser = { uid: string; name: string; email: string; photo: string; provider: AuthProviderId | 'email' };
+export type AuthUser = { uid: string; name: string; email: string; photo: string; provider: AuthProviderId | 'email'; /** 구글·애플 계정에 언어·국가가 아직 없음 */ needsRegion?: boolean };
 export type AuthMode = 'login' | 'signup';
 export type SignInResult = { user: AuthUser; isNew: boolean; mode?: AuthMode } | null;
 export type AuthAdapter = {
   /** recovery: 비밀번호 재설정 메일의 링크로 들어온 경우 */
   onChange: (cb: (u: AuthUser | null, recovery?: boolean) => void) => () => void;
   redirectResult?: () => Promise<SignInResult>;
-  /** region: 새로 가입한 계정에만 저장해요. */
+  /** region: 언어·국가가 아직 없는 계정에만 저장해요. */
   signIn: (p: AuthProviderId, mode: AuthMode, region?: Region) => Promise<SignInResult>;
   /** 이메일 가입. 확인 메일을 보냈으면 needsConfirm이 true예요. */
   signUpEmail: (email: string, password: string, region?: Region) => Promise<{ needsConfirm: boolean; result: SignInResult }>;
   signInEmail: (email: string, password: string) => Promise<SignInResult>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  /** 서버의 계정에 언어·국가가 정말 없는지 다시 확인해요(이 기기에 기억된 정보는 오래됐을 수 있어요). */
+  regionMissing?: () => Promise<boolean>;
+  saveRegion?: (region: Region) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 };
@@ -69,6 +72,10 @@ export async function signInEmail(email: string, password: string) { const r = a
 export async function resetPassword(email: string) { await (await need()).resetPassword(email); }
 export async function updatePassword(password: string) { await (await need()).updatePassword(password); set({ recovery: false }); }
 export const closeRecovery = () => set({ recovery: false });
+const regionDone = () => { if (state.user?.needsRegion) set({ user: { ...state.user, needsRegion: false } }); };
+/** 확인하지 못하면(오프라인 등) 이번에는 묻지 않아요. */
+export async function regionMissing(): Promise<boolean> { const a = await load(); try { const missing = !!await a?.regionMissing?.(); if (!missing) regionDone(); return missing; } catch { return false; } }
+export async function saveRegion(region: Region) { await (await need()).saveRegion?.(region); regionDone(); }
 export async function signOutAccount() { const a = await load(); await a?.signOut(); set({ status: 'signedOut', user: null, lastResult: null, lastError: '' }); }
 export async function deleteAccount() { const a = await load(); await a?.deleteAccount(); set({ status: 'signedOut', user: null, lastResult: null, lastError: '' }); }
 
