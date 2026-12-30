@@ -79,8 +79,11 @@ test('signed in: like, comment, follow, and see follower counts on profiles', as
   await expect(stats).toContainText('1팔로잉');
   await expect(stats).not.toContainText('게시');
   await expect(stats).not.toContainText('보관');
-  // 로그인하면 내 프로필이 서버에도 올라가요
-  await expect.poll(() => page.evaluate(() => (window as any).__calls.some((c: any[]) => c[0] === 'profile' && c[1] === 'u-me'))).toBe(true);
+  // 아이디를 정하면 내 프로필이 서버에도 올라가요(기본 아이디 그대로는 올리지 않아요)
+  expect(await page.evaluate(() => (window as any).__calls.some((c: any[]) => c[0] === 'profile'))).toBe(false);
+  await page.getByRole('button', { name: '프로필 편집' }).click();
+  await page.getByLabel('프로필 아이디').fill('my.new.id'); await page.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__calls.some((c: any[]) => c[0] === 'profile' && c[1] === 'u-me' && c[2] === 'my.new.id'))).toBe(true);
   expect(errors).toEqual([]);
 });
 

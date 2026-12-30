@@ -50,7 +50,7 @@ export function createSupabaseAuth(): AuthAdapter {
   const settled = googleBack ? googleBack.then(() => {}, () => {}) : null;
   const pending = (): { provider: AuthProviderId; mode: AuthMode; region?: Region } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
   chosen = pending()?.region;
-  /** 회원가입 탭에서 고른 언어·국가를 계정에 적어요. 못 적어도 가입은 그대로 끝나고, RegionModal이 다시 물어봐요. */
+  /** 회원가입 탭에서 고른 언어·국가를 계정에 적어요. 못 적어도 가입은 그대로 끝나고, AccountSetup이 다시 물어봐요. */
   const applyChosen = async (u: User, region?: Region): Promise<User> => {
     const r = region && !u.user_metadata?.language ? await sb.auth.updateUser({ data: region }).catch(() => null) : null;
     chosen = undefined;

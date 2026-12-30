@@ -23,7 +23,7 @@ test('profile edit reorders my pages and hides them from the bookshelf without t
 import { readdirSync } from 'node:fs';
 import { en, t, setLang } from '../src/lib/i18n.ts';
 test('every Korean UI string has an English translation, and t() fills placeholders',()=>{
- const root=new URL('../src/',import.meta.url),skip=/initialData\.ts$|domain\.ts$|i18n\.ts$|moderation\.ts$/,missing:string[]=[];
+ const root=new URL('../src/',import.meta.url),skip=/initialData\.ts$|domain\.ts$|i18n\.ts$|moderation\.ts$|handles\.ts$/,missing:string[]=[];
  const walk=(dir:URL):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(`${e.name}/`,dir)):/\.tsx?$/.test(e.name)?[fileURLToPath(new URL(e.name,dir))]:[]);
  for(const file of walk(root).filter(f=>!skip.test(f)))for(let line of readFileSync(file,'utf8').split('\n')){
   if(/^\s*(\/\*\*|\*|\/\/)/.test(line))continue;
@@ -135,4 +135,11 @@ test('layer moves reorder pieces, skip ones that do not overlap, and keep text t
  const q={...p,elements:[el('t','text'),el('s')]};assert.ok(isLead(q,'t'));
  const back=moveLayer(q,'s','back');assert.equal(ids(back),'st');assert.ok(Math.abs(back[1].scale!*6.5-8.6)<.01);
  assert.ok(Math.abs(moveLayer({...q,elements:back},'t','back')[0].scale!-1)<.001);
+});
+import { HANDLE_MAX, HANDLE_PATTERN, HANDLE_WORDS, randomHandles } from '../src/lib/handles.ts';
+test('random usernames are distinct, valid, and never read as a blocked word',()=>{
+ const valid=new RegExp(`^${HANDLE_PATTERN}$`);
+ for(const lang of ['ko','en']){const list=randomHandles(200,lang);assert.equal(new Set(list).size,200);for(const h of list){assert.match(h,valid);assert.ok(h.length<=HANDLE_MAX);assert.ok(!hasBlockedText(h),h);}}
+ assert.ok(randomHandles(20,'en').every(h=>/^[a-z._]+\d{3}$/.test(h)));
+ for(const [a,b] of [HANDLE_WORDS.ko,HANDLE_WORDS.en])for(const x of a)for(const y of b)for(const s of ['','.','_'])assert.ok(!hasBlockedText(x+s+y+'123'),x+s+y);
 });

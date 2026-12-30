@@ -7,6 +7,7 @@ import { pageAssetIds, withAssets } from './domain';
 import { isMediaUrl, readMedia } from './storage';
 import { useStore } from './store';
 import { t } from './i18n';
+import { DEFAULT_HANDLE } from './handles';
 import { isBlockedError, pageHasBlockedText } from './moderation';
 import { countUp, isLimitError, openSubscribe, overLimit, refreshPlan } from './subscription';
 
@@ -25,6 +26,8 @@ export type SocialAdapter = {
   followStats: (target: string, me?: string) => Promise<FollowStat>;
   setFollow: (me: string, target: string, on: boolean) => Promise<void>;
   saveProfile: (me: string, p: { handle: string; bio: string; photo?: string }) => Promise<void>;
+  /** 다른 사람이 쓰는 아이디인지(대소문자 무시) */
+  handleTaken?: (me: string, handle: string) => Promise<boolean>;
   uploadMedia: (me: string, assetId: string, blob: Blob) => Promise<string>;
   savePost: (me: string, page: DiaryPage, hidden: boolean) => Promise<void>;
   /** 내 필렛과, 다른 내 필렛이 쓰지 않는 사진을 지워요. */
@@ -128,6 +131,13 @@ export function useAuthor(authorId: string) {
   return { own, handle: own ? data.profile.handle : remote?.handle || authorId, photo: own ? data.profile.photo : remote?.photo, bio: own ? data.profile.bio : remote?.bio || '', followId: own ? auth.user?.uid || '' : authorId };
 }
 
+/** 서버에 있는 내 프로필. 서버가 없거나 확인하지 못하면 오류를 던져요. */
+export async function serverProfile(uid: string): Promise<SocialAuthor | undefined> { const a = await loadSocial(); if (!a?.handleTaken) throw new Error('off'); return (await a.authors([uid])).find(x => x.id === uid); }
+/** 확인하지 못하면(오프라인 등) 막지 않아요. */
+export async function handleTaken(uid: string, handle: string): Promise<boolean> { try { return !!await (await loadSocial())?.handleTaken?.(uid, handle); } catch { return false; } }
+/** 후보 가운데 아무도 쓰지 않는 것만. 모두 쓰고 있으면 마지막 후보를 남겨요. */
+export async function freeHandles(uid: string, list: string[]): Promise<string[]> { const used = await Promise.all(list.map(h => handleTaken(uid, h))); const free = list.filter((_, i) => !used[i]); return free.length ? free : list.slice(-1); }
+
 // ---- 로그인한 동안 내 프로필과 올린 필렛을 서버에 맞춰 둬요 ----
 const SYNC_KEY = 'throit-synced';
 const readSynced = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch { return {}; } };
@@ -147,7 +157,8 @@ export function syncMine(data: AppData, uid: string) {
     const a = await loadSocial(); if (!a) return;
     const synced = readSynced(), hidden = new Set(data.hiddenIds || []);
     const p: Profile = data.profile, profileKey = `${uid}:profile`, profileSig = JSON.stringify([p.handle, p.bio, p.photo || '']);
-    if (synced[profileKey] !== profileSig) {
+    // 아이디를 아직 정하지 않았으면 올리지 않아요. 새 기기의 기본값이 서버의 내 프로필을 덮으면 안 돼요.
+    if (synced[profileKey] !== profileSig && p.handle !== DEFAULT_HANDLE) {
       const photo = p.photo ? (await share(a, uid, [p.photo]))[p.photo] || (isMediaUrl(p.photo) ? p.photo : undefined) : undefined;
       // 표현 때문에 거절되면 서버의 프로필은 그대로 두고 필렛은 마저 올려요.
       const saved = await a.saveProfile(uid, { handle: p.handle, bio: p.bio, photo }).then(() => true, e => { if (isBlockedError(e)) return false; throw e; });

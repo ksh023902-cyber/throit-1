@@ -46,6 +46,7 @@ export function createSupabaseSocial(): SocialAdapter {
       return { followers: followers.count || 0, following: following.count || 0, iFollow: mine.length > 0 };
     },
     setFollow: async (me, target, on) => { ok(on ? await sb.from('follows').upsert({ follower_id: me, following_id: target }, { ignoreDuplicates: true }) : await sb.from('follows').delete().eq('follower_id', me).eq('following_id', target)); },
+    handleTaken: async (me, handle) => (ok(await sb.from('profiles').select('id').ilike('handle', handle.replace(/[\\%_]/g, '\\$&')).neq('id', me).limit(1)) as unknown[]).length > 0,
     saveProfile: async (me, p) => { ok(await sb.from('profiles').upsert({ id: me, handle: p.handle, bio: p.bio, photo_url: p.photo || null, updated_at: new Date().toISOString() })); },
     uploadMedia: async (me, assetId, blob) => {
       const path = `${me}/${assetId}`;

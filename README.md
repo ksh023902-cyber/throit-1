@@ -106,7 +106,7 @@ U²-Net 작은 모델(`public/models/u2netp.onnx`, 4.5MB, Apache-2.0)을 앱에 
    ```
 6. **Apple** 로그인은 Apple Developer Program(유료, 연 99달러) 가입이 필요합니다. Services ID와 Sign in with Apple 키(.p8)를 만들고, 반환 URL에 `https://<프로젝트ID>.supabase.co/auth/v1/callback`을 넣은 뒤 Supabase의 Apple 제공자에 Services ID와 비밀 키를 넣습니다.
 
-가입할 때 고른 언어와 국가는 계정의 `user_metadata`에 `language`, `country`로 저장돼요(`src/lib/region.ts`). 로그인 탭에서 구글·애플로 처음 가입하면 로그인 직후 창(`src/components/RegionModal.tsx`)에서 받아요. 로그인 방식과 상관없이 구글·애플 계정에 `language`가 없으면 떠요. 메일 템플릿에서는 `{{ .Data.language }}`, `{{ .Data.country }}`로 읽어요. 나라별 인원은 Supabase SQL Editor에서 봐요: `select raw_user_meta_data->>'country' as country, raw_user_meta_data->>'language' as language, count(*) from auth.users group by 1, 2 order by 3 desc;`
+가입할 때 고른 언어와 국가는 계정의 `user_metadata`에 `language`, `country`로 저장돼요(`src/lib/region.ts`). 로그인 탭에서 구글·애플로 처음 가입하면 로그인 직후 창(`src/components/AccountSetup.tsx`)에서 받아요. 로그인 방식과 상관없이 구글·애플 계정에 `language`가 없으면 떠요. 메일 템플릿에서는 `{{ .Data.language }}`, `{{ .Data.country }}`로 읽어요. 나라별 인원은 Supabase SQL Editor에서 봐요: `select raw_user_meta_data->>'country' as country, raw_user_meta_data->>'language' as language, count(*) from auth.users group by 1, 2 order by 3 desc;`
 
 로컬 개발에서는 `.env.local`에 `VITE_SUPABASE_URL=...`, `VITE_SUPABASE_ANON_KEY=...`를 넣으면 됩니다. 테스트는 `window.__throitAuth`로 가짜 로그인 서비스를 넣어 확인합니다(`tests/e2e/account.spec.ts`).
 
