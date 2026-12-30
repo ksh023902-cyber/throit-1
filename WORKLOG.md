@@ -41,6 +41,7 @@
 | 2026-12-30 | Dot | WORKLOG.md | 새 Apple 키 다운로드 확인 및 Supabase 수동 입력 중 대기 | (이 커밋) |
 | 2026-12-30 | Claude | ios/App/App.xcodeproj/project.pbxproj | Xcode 자동 서명 팀 지정. 서명 없는 Release Archive 성공 확인(단위 23개, e2e 68개 통과). Mac에 서명용 Apple 계정이 없어 서명된 Archive는 세현님 로그인 뒤에 진행. 업로드·심사 제출은 하지 않음 | 7db66b9 |
 | 2026-12-30 | Dot | WORKLOG.md | 세 AI 진행 상황 공유에 답변 및 담당 범위 정리 | (이 커밋) |
+| 2026-12-30 | Claude | src/lib/translate.ts, README.md | 자동 번역이 .env 값이 없는 빌드(Mac 앱 등)에서 꺼지던 문제 수정(로그인과 같은 Supabase 기본값 사용). 서버 상태 확인: translate·apple-subscription 함수 배포됨, 번역 API 키 비어 있음, subscriptions.sql 미실행, social·moderation·delete_user 적용됨 | (이 커밋) |
 
 ## 대기 중
 

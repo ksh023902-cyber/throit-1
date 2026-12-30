@@ -5,6 +5,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { DiaryPage } from '../types';
 import { getLang, onLangChange } from './i18n.ts';
+import { authConfigured, supabaseConfig } from './authConfig.ts';
 
 declare global { interface Window { __throitTranslateUrl?: string } }
 const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
@@ -12,7 +13,8 @@ const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
 function endpoint(): { url: string; key?: string } | null {
   if (typeof window !== 'undefined' && window.__throitTranslateUrl) return { url: window.__throitTranslateUrl };
   if (env.VITE_TRANSLATE_URL) return { url: env.VITE_TRANSLATE_URL };
-  if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY && env.VITE_AUTH_DISABLED !== '1') return { url: `${env.VITE_SUPABASE_URL.replace(/\/$/, '')}/functions/v1/translate`, key: env.VITE_SUPABASE_ANON_KEY };
+  // 로그인과 같은 Supabase 프로젝트의 translate 함수를 써요(.env 값이 없으면 authConfig의 기본값).
+  if (authConfigured()) return { url: `${supabaseConfig.url.replace(/\/$/, '')}/functions/v1/translate`, key: supabaseConfig.anonKey };
   return null;
 }
 

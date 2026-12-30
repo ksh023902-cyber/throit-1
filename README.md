@@ -174,3 +174,4 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
    npx supabase secrets set GOOGLE_TRANSLATE_API_KEY=<API 키>
    npx supabase functions deploy translate --no-verify-jwt
    ```
+   2026-12-30 확인: `translate` 함수는 이미 올라가 있고 `GOOGLE_TRANSLATE_API_KEY`만 비어 있어요(함수가 503 'not configured'를 돌려줘요). 키를 넣는 `secrets set` 한 줄만 하면 돼요.
