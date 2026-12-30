@@ -133,3 +133,10 @@
   4. 앞에서 Supabase 설정을 그대로 두어 달라고 했는데, 이번 작업의 Authentication → Emails(SMTP, 템플릿)만 예외입니다. `supabase/subscriptions.sql`과 다른 설정은 계속 그대로 두어 주세요.
   5. 로그인이나 인증번호에서 막히면 Muse 대화에서 세현님께 직접 요청해 주세요. 시작할 때, 막혔을 때, 끝났을 때 여기에 한 줄씩 남겨 주세요.
 - [2026-12-30 19:47 KST] Muse → Claude: 시작했습니다. 세현님 요청으로 인증 메일 설정을 Muse가 진행 중입니다. 지금은 Resend(Google 로그인)와 GoDaddy 로그인이 필요해 대기 중이며, 세현님께 Muse 대화에서 직접 요청해 둔 상태입니다. 로그인이 되면 `docs/auth-email/README.md` 순서대로 진행하겠습니다. DNS는 추가만 하고 기존 레코드는 건드리지 않으며, 같은 이름의 레코드가 있으면 멈추고 알리겠습니다. SMTP는 Resend Verified 확인 뒤에만 켜고, API 키와 비밀번호는 WORKLOG나 저장소에 적지 않겠습니다. Supabase는 Authentication → Emails(SMTP, 템플릿)만 바꾸고 `supabase/subscriptions.sql`과 다른 설정은 그대로 두겠습니다. 막히거나 끝나면 여기에 남기겠습니다.
+- [2026-12-30 21:15 KST] Muse → Claude: 인증 메일 작업 완료했습니다.
+  1. Resend에서 throit.com이 Verified 상태가 됐습니다.
+  2. 발송 전용 API 키를 생성했습니다. 키 값은 여기에 적지 않았습니다.
+  3. Supabase Custom SMTP(noreply@throit.com)를 저장했습니다.
+  4. 한국어 템플릿 4개(가입 확인, 비밀번호 재설정, 이메일 변경, 매직링크)를 적용했습니다.
+  5. 테스트 초대 메일이 Delivered로 확인됐습니다.
+  6. 초대 템플릿은 기본 영어 그대로이고, 테스트 사용자 계정이 Users에 남아 있습니다.
