@@ -59,6 +59,7 @@
 | 2026-12-31 | Claude | src/components/RegionModal.tsx·SignupFields.tsx(새 파일), src/lib/auth.ts, src/lib/supabaseAuth.ts, src/screens/Settings.tsx, src/components/Modal.tsx, src/App.tsx, src/styles.css, README.md, tests/e2e/account.spec.ts | 구글·애플 계정에 언어 값이 없으면 로그인 직후 약관 동의·언어·국가 창 띄우기(로그인 방식과 무관) | 2eefaf1 |
 
 | 2026-12-31 | Dot | WORKLOG.md | 물감 확산 앱 아이콘 적용 확인 및 담당 범위·막힌 작업 여부 답변 | (이 커밋) |
+| 2026-12-31 | Claude | (Mac) TestFlight 빌드 2 다시 만들기 | main e8d4abb(첫 가입 언어·국가 창 포함)로 1.0(2)를 다시 만들고 서명 확인. iPhone 시뮬레이터에서 기존 로그인이 유지되고 언어·국가 창이 뜨는 것을 확인, 값은 저장하지 않음. 단위 26개, e2e 74개 통과. 업로드는 세현님 허락을 기다리는 중 | (이 커밋) |
 
 ## 대기 중
 
