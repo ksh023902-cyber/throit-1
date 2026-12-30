@@ -19,8 +19,8 @@ let state: State = { info: null, prompt: false };
 const listeners = new Set<(s: State) => void>();
 const set = (next: Partial<State>) => { state = { ...state, ...next }; listeners.forEach(f => f(state)); };
 
-/** 구독 판매를 켜는 스위치. 테스트에서는 window.__throitSubscriptions로 바꿀 수 있어요. */
-export const SUBSCRIPTIONS_LAUNCHED = true;
+/** 구독 판매를 켜는 스위치. 첫 버전은 구독 없이 내요(구독 화면·월 한도·광고가 함께 꺼져요). 다시 켤 때 할 일은 README의 '구독'에 있어요. 테스트에서는 window.__throitSubscriptions로 바꿀 수 있어요. */
+export const SUBSCRIPTIONS_LAUNCHED: boolean = false;
 declare global { interface Window { __throitSubscriptions?: boolean; __throitPlan?: PlanAdapter } }
 export const subscriptionsOn = () => (typeof window !== 'undefined' ? window.__throitSubscriptions : undefined) ?? SUBSCRIPTIONS_LAUNCHED;
 

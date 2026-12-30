@@ -2,7 +2,7 @@
 import { getAuthState } from './auth';
 import { isNative } from './native';
 import { products, type PaidPlan } from './plans';
-import { redeem } from './subscription';
+import { redeem, subscriptionsOn } from './subscription';
 
 type Owned = { jws: string; account: string };
 export type StoreAdapter = {
@@ -64,7 +64,7 @@ async function reportOwned() {
 }
 let watching = false;
 export async function watchPurchases() {
-  if (!canPurchase()) return;
+  if (!subscriptionsOn() || !canPurchase()) return;
   const report = () => { void reportOwned().catch(() => { /* 다음에 앱을 열 때 다시 해요 */ }); };
   if (!watching) { watching = true; (await load()).onUpdate(report); }
   report();

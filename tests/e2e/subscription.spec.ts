@@ -6,7 +6,7 @@ const mock = (o: Opts) => {
   const w = window as any, log: any[] = (w.__log = []);
   const user = { uid: 'u-me', name: '', email: 'me@example.com', photo: '', provider: 'email' };
   let plan = o.plan || 'free'; const quota = { used: o.used ?? 0, limit: o.limit ?? null };
-  if (o.subscriptions === false) w.__throitSubscriptions = false;
+  w.__throitSubscriptions = o.subscriptions !== false;
   for (const m of ['device', 'cloud']) if ((plan === 'premium') === (m === 'cloud')) localStorage.setItem('throit-storage-notice:u-me', m);
   w.__throitAuth = { onChange: (cb: any) => { setTimeout(() => cb(user), 0); return () => {}; }, signIn: async () => null, signUpEmail: async () => ({ needsConfirm: true, result: null }), signInEmail: async () => null, resetPassword: async () => {}, updatePassword: async () => {}, signOut: async () => {}, deleteAccount: async () => {} };
   w.__throitSync = { isSubscriber: async () => plan === 'premium', pull: async () => { log.push(['pull']); return { records: [], state: null }; }, push: async () => {}, uploadMedia: async () => {}, downloadMedia: async () => null };

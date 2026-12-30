@@ -131,7 +131,11 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 - 고객지원 페이지(App Store 지원 주소)는 `public/support.html`(https://throit.com/support.html)이에요.
 - 개인정보처리방침 `public/privacy.html`, 이용약관 `public/terms.html`(https://throit.com/privacy.html, /terms.html). 연락처는 `src/lib/legal.ts`와 두 페이지의 `support@throit.com`이에요.
 
-## 구독 (베이직·프리미엄)
+## 구독 (베이직·프리미엄, 첫 버전에서는 꺼 둠)
+
+첫 App Store 버전은 구독 없이 내요. `src/lib/subscription.ts`의 `SUBSCRIPTIONS_LAUNCHED`가 `false`인 동안 구독 창, 월 한도, 광고가 모두 꺼져 있어요. 그동안 `supabase/subscriptions.sql`은 실행하지 마세요(실행하면 서버가 월 한도를 적용해요).
+
+다시 켤 때: `SUBSCRIPTIONS_LAUNCHED`를 `true`로 바꾸고, 이 스위치를 끈 커밋에서 `public/terms.html`과 `public/privacy.html`의 구독·광고 내용을 되살린 뒤, 아래 '구독을 켜기 전에 할 일'을 마치고 새 버전으로 심사를 받아요.
 
 | | 무료 | 베이직 | 프리미엄 |
 | --- | --- | --- | --- |
@@ -145,7 +149,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 - 달은 한국 시간으로 1일에 바뀌고, 지운 댓글·게시물도 센 채로 남아요. 이미 올린 필렛을 고쳐 올리는 건 세지 않아요.
 - 테스트: `npm test`(서명 확인), `npm run test:sql`(한도·권한, Postgres 필요), `tests/e2e/subscription.spec.ts`(화면).
 
-### 첫 출시 전에 할 일
+### 구독을 켜기 전에 할 일
 
 `<프로젝트ID>`는 Supabase 주소 `https://<프로젝트ID>.supabase.co`의 앞부분이에요.
 
