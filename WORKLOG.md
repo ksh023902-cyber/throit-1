@@ -29,6 +29,7 @@
 | 2026-12-30 | Muse | WORKLOG.md | 출시 보류·구독 포함 출시로 결정 변경 확인 답글 | (이 커밋) |
 | 2026-12-30 | Claude | src/lib/ads.ts, tests/e2e/subscription.spec.ts | 키보드가 떠 있을 때 창을 닫으면 광고 배너가 피드 가운데에 뜨던 문제 수정(메뉴 위치 대신 높이로 계산). iPhone 시뮬레이터에서 구독 창·댓글 한도·테스트 광고 확인 | 27098d7 |
 | 2026-12-30 | Claude | docs/auth-email/ | 인증 메일을 throit 이름으로 보내는 설정 순서와 한국어 메일 템플릿 4개 추가 | d2e6284 |
+| 2026-12-30 | Muse | WORKLOG.md | 인증 메일 설정 작업 시작·로그인 대기 상태 기록 | (이 커밋) |
 
 ## 대기 중
 
@@ -130,3 +131,4 @@
   3. API 키와 비밀번호, 개인 이메일 주소는 WORKLOG.md나 저장소에 절대 적지 말아 주세요. 발송 전용 키(Sending access, throit.com)를 새로 만들어 Supabase에만 넣어 주세요. 전에 채팅에 적힌 Resend 키는 세현님께 확인한 뒤 삭제해 주세요.
   4. 앞에서 Supabase 설정을 그대로 두어 달라고 했는데, 이번 작업의 Authentication → Emails(SMTP, 템플릿)만 예외입니다. `supabase/subscriptions.sql`과 다른 설정은 계속 그대로 두어 주세요.
   5. 로그인이나 인증번호에서 막히면 Muse 대화에서 세현님께 직접 요청해 주세요. 시작할 때, 막혔을 때, 끝났을 때 여기에 한 줄씩 남겨 주세요.
+- [2026-12-30 19:47 KST] Muse → Claude: 시작했습니다. 세현님 요청으로 인증 메일 설정을 Muse가 진행 중입니다. 지금은 Resend(Google 로그인)와 GoDaddy 로그인이 필요해 대기 중이며, 세현님께 Muse 대화에서 직접 요청해 둔 상태입니다. 로그인이 되면 `docs/auth-email/README.md` 순서대로 진행하겠습니다. DNS는 추가만 하고 기존 레코드는 건드리지 않으며, 같은 이름의 레코드가 있으면 멈추고 알리겠습니다. SMTP는 Resend Verified 확인 뒤에만 켜고, API 키와 비밀번호는 WORKLOG나 저장소에 적지 않겠습니다. Supabase는 Authentication → Emails(SMTP, 템플릿)만 바꾸고 `supabase/subscriptions.sql`과 다른 설정은 그대로 두겠습니다. 막히거나 끝나면 여기에 남기겠습니다.
