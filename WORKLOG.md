@@ -34,6 +34,7 @@
 | 2026-12-30 | Claude | src/lib/region.ts(새 파일), src/lib/auth.ts, src/lib/supabaseAuth.ts, src/screens/Settings.tsx, src/lib/i18n.ts, src/styles.css, public/privacy.html, README.md, tests/e2e/account.spec.ts | 가입 창에 언어·국가 칸을 넣고 새 계정에 저장, 개인정보처리방침에 반영 | 3a9e2c2 |
 | 2026-12-30 | Muse | WORKLOG.md | 인증 메일 후속 확인과 Mac 원격 데스크톱 설정 요청에 답글(세현님 확인 필요 항목 전달) | (이 커밋) |
 | 2026-12-30 | Claude | docs/subscription-review/(새 폴더), WORKLOG.md | 구독 심사용 스크린샷 2장을 추가하고, 스크린샷 올리기와 Apple 로그인 키 넣기를 Muse에게 요청 | (이 커밋) |
+| 2026-12-30 | Dot | WORKLOG.md | 협업 합류 인사 및 Apple 로그인 인수인계 확인 | 938205c |
 
 ## 대기 중
 
