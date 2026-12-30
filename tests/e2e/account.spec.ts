@@ -215,4 +215,12 @@ test.describe('language and country at sign-up', () => {
     await prompt.getByRole('button', { name: 'Google로 가입하기' }).click(); await expect(prompt).toBeHidden();
     expect(await saved(page)).toEqual({ language: 'fr', country: '' });
   });
+  test('the country is still chosen first when the main browser language has no country', async ({ page }) => {
+    await page.addInitScript(mockAuth);
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'language', { get: () => 'ko' }); Object.defineProperty(navigator, 'languages', { get: () => ['ko', 'ko-KR', 'en-US'] }); });
+    await page.goto('/');
+    const prompt = await openPrompt(page);
+    await prompt.getByRole('tab', { name: '회원가입' }).click();
+    await expect(prompt.getByLabel('언어')).toHaveValue('ko'); await expect(prompt.getByLabel('국가')).toHaveValue('KR');
+  });
 });

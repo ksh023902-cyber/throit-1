@@ -22,5 +22,7 @@ export function guessRegion(): Region {
   try { tag = new Intl.Locale(navigator.language); } catch { /* 알 수 없으면 앱 언어만 써요 */ }
   const base = tag?.language === 'zh' ? `zh-${tag.maximize().script}` : tag?.language || '';
   const device = signupLanguages.some(l => l.id === base) ? base : 'en';
-  return { language: device === 'ko' ? getLang() : device, country: tag?.region && codes.includes(tag.region) ? tag.region : '' };
+  // Chrome은 navigator.language가 'ko'처럼 나라 없이 올 때가 많아서, 같은 언어의 다음 설정('ko-KR')에서 나라를 찾아요.
+  const country = [navigator.language, ...(navigator.languages || [])].map(l => { try { const x = new Intl.Locale(l); return x.language === tag?.language ? x.region : ''; } catch { return ''; } }).find(r => r && codes.includes(r)) || '';
+  return { language: device === 'ko' ? getLang() : device, country };
 }
