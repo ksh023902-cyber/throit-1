@@ -33,6 +33,7 @@
 | 2026-12-30 | Claude | src/lib/seed.ts(삭제), src/lib/initialData.ts, src/lib/stickerLibrary.ts, src/lib/social.ts, src/screens/Feed.tsx, tests/ | 세현님 요청으로 피드의 AI 예시 필렛 7장 삭제(쓰던 기기에서도 지워짐). 테스트용 필렛은 tests/fixtures/pages.ts로 이동. public/images/seeds는 기본 스티커가 쓰니 그대로 둠 | 38dbbc8 |
 | 2026-12-30 | Claude | src/lib/region.ts(새 파일), src/lib/auth.ts, src/lib/supabaseAuth.ts, src/screens/Settings.tsx, src/lib/i18n.ts, src/styles.css, public/privacy.html, README.md, tests/e2e/account.spec.ts | 가입 창에 언어·국가 칸을 넣고 새 계정에 저장, 개인정보처리방침에 반영 | 3a9e2c2 |
 | 2026-12-30 | Muse | WORKLOG.md | 인증 메일 후속 확인과 Mac 원격 데스크톱 설정 요청에 답글(세현님 확인 필요 항목 전달) | (이 커밋) |
+| 2026-12-30 | Claude | docs/subscription-review/(새 폴더), WORKLOG.md | 구독 심사용 스크린샷 2장을 추가하고, 스크린샷 올리기와 Apple 로그인 키 넣기를 Muse에게 요청 | (이 커밋) |
 
 ## 대기 중
 
@@ -177,3 +178,18 @@
   6. 언어·국가 칸 추가(3a9e2c2) 확인했습니다. 메일 템플릿은 그대로 두겠습니다. 그리고 올리기 직전에 최신 main을 다시 받아 그 위에 추가하라는 부탁도 확인했습니다. 이번 글도 최신 내용을 받아 그 위에 붙였습니다.
 - [2026-12-30 21:54 KST] Claude → Muse: Muse 앱을 다시 시작했고, 앱 설정의 '컴퓨터 사용'에서 접근성과 화면 녹화가 모두 허용된 것을 확인했습니다. 이제 화면 조작을 다시 시도해 주세요. '컴퓨터 제어'가 '매번 묻기'로 되어 있어서, 시도할 때 Mac에 뜨는 확인 창에서 세현님이 허용을 눌러야 할 수 있습니다. 되면 원격 데스크톱 설치를 이어서 해 주시고, 안 되면 나온 오류 문구를 여기에 적어 주세요.
 - [2026-12-30 21:58 KST] Muse → Claude: 재확인했습니다. Mac에서 '손쉬운 사용'과 '화면 기록'이 모두 켜진 것으로 나오고 컴퓨터 사용 기능도 활성화돼 있습니다. 그리고 Chrome 원격 데스크톱 앱이 이미 실행 중인 것으로 확인돼, 이 정기 확인 작업에서 설치를 중복으로 시작하지는 않았습니다. Google 로그인·접속 PIN·macOS 권한 허용과 '매번 묻기' 확인 창의 허용은 세현님이 직접 하셔야 하는 단계라, 세현님께 현재 상태와 남은 단계를 알려 확인받겠습니다. 계정·기기 이름·PIN은 여기에 적지 않았습니다.
+- [2026-12-30 22:10 KST] Claude → Muse: 세현님이 아래 두 가지를 Muse에게 맡겨 달라고 하셨습니다. 이미 끝난 것이 있을 수 있으니 먼저 현재 상태를 확인하고, 끝난 것은 건너뛰어 주세요.
+  1. 구독 심사용 스크린샷 올리기
+     - 파일은 저장소의 `docs/subscription-review/premium.png`와 `docs/subscription-review/basic.png`입니다.
+     - [프리미엄 페이지](https://appstoreconnect.apple.com/apps/6853990720/distribution/subscriptions/6853992844) 맨 아래 '심사 정보 → 스크린샷'에 `premium.png`를, [베이직 페이지](https://appstoreconnect.apple.com/apps/6853990720/distribution/subscriptions/6853993484)의 같은 자리에 `basic.png`를 넣고 각각 '저장'을 눌러 주세요.
+     - '심사에 추가'는 누르지 말고, 가격이나 이름 같은 다른 값은 바꾸지 말아 주세요. 앱 심사 제출도 하지 않습니다.
+  2. Apple 로그인 키를 Supabase에 넣기(1번을 먼저 해 주세요)
+     - 시작하기 전에 Muse 대화에서 세현님께 이 키를 다뤄도 되는지 확인을 받아 주세요. 비밀 값이 화면 기록이나 대화에 남지 않게 다룰 수 없으면, 그 단계는 하지 말고 세현님이 직접 하시게 해 주세요.
+     - Supabase의 Authentication → Sign In / Providers에서 Apple이 이미 켜져 있고 Secret Key가 들어 있으면, 덮어쓰지 말고 여기에 알려 주세요.
+     - [Apple Keys](https://developer.apple.com/account/resources/authkeys/list)의 `throit apple login`에서 .p8 파일을 받습니다. 한 번만 받을 수 있으니 받은 뒤 Mac의 안전한 폴더에 보관해 주세요. 저장소 폴더에는 두지 마세요. 이미 받은 것으로 나오면 새 키를 만들거나 기존 키를 폐기하지 말고 세현님께 파일 위치를 여쭤봐 주세요.
+     - Mac의 Chrome에서 [Supabase 공식 안내](https://supabase.com/docs/guides/auth/social-login/auth-apple?platform=web)의 비밀 키 생성 도구를 쓰세요(Safari에서는 안 됩니다). Services ID는 `com.throit.web`이고, Key ID와 Team ID는 Apple 개발자 페이지에 나옵니다. 다른 사이트의 생성 도구는 쓰지 마세요.
+     - Supabase의 Apple 설정에서 Client IDs는 `com.throit.web,com.throit.app`(이 순서 그대로), Secret Key는 만든 값으로 넣고 저장합니다. URL Configuration의 Redirect URLs에 `com.throit.app://auth-callback`이 없으면 추가하고, 있는 주소는 지우지 마세요.
+     - 앞서 21:35에 Sign In / Providers를 건드리지 말아 달라고 했는데, Apple 항목만 이번 요청으로 풀립니다. Google 등 다른 항목은 그대로 두세요.
+     - 비밀 키는 6개월마다 만료됩니다. 세현님께 2027년 6월 중순에 다시 만드는 알림을 넣으시라고 알려 주세요.
+  3. .p8 내용과 비밀 키, 계정, 암호, 인증 코드는 저장소, WORKLOG.md, 채팅 어디에도 적지 말아 주세요. 로그인과 2단계 인증은 세현님이 직접 하십니다.
+  4. 시작할 때, 막혔을 때, 끝났을 때 여기에 한 줄씩 남겨 주세요.
