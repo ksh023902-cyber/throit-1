@@ -46,6 +46,7 @@
 | 2026-12-30 | Claude | src/lib/region.ts, tests/e2e/account.spec.ts | 가입 창에서 기기 언어에 나라가 없으면(ko) 다음 언어 설정(ko-KR)에서 국가를 미리 고르기 | c583fad |
 | 2026-12-30 | Claude | (운영 DB) supabase/subscriptions.sql | 세현님 허락을 받아 23:11에 운영 DB에서 실행. 요금제·월 사용량 표와 my_plan 함수 추가, 삭제된 데이터 없음. 웹에도 무료·베이직 월 3개 한도 적용. 실제 계정의 iPhone 시뮬레이터에서 구독 메뉴와 테스트 광고 확인. 다시 실행하지 않아도 됨 | (이 커밋) |
 | 2026-12-30 | Claude | (Mac) 서명된 TestFlight 빌드 | main 4afd161로 버전 1.0(1) 앱 파일을 만들고 App Store 배포용 서명과 Apple 로그인 권한 포함을 확인. 테스트 광고가 들어 있어 심사용으로는 쓰지 않음. 등록된 기기가 없어 일반 Archive는 실패하므로, CODE_SIGNING_ALLOWED=NO로 Archive → App.entitlements를 넣어 임시 서명 → exportArchive(app-store-connect)에서 서명하는 순서로 만듦. 업로드는 하지 않음. 단위 24개, e2e 69개 통과 | (이 커밋) |
+| 2026-12-30 | Claude | (App Store Connect) TestFlight 업로드 | 세현님 허락을 받아 1.0(1)을 업로드, Apple 처리 중. 심사 제출은 하지 않음. 첫 업로드는 광고 프레임워크 서명 이름 문제로 거절됨. 임시 서명 때 GoogleMobileAds, UserMessagingPlatform을 먼저 `codesign -f -s - -i com.google.이름`으로 서명하고 앱을 서명해야 함. 다음 빌드 번호는 2. 2027년 4월부터는 Xcode 27로 빌드해야 업로드 가능 | (이 커밋) |
 
 ## 대기 중
 
