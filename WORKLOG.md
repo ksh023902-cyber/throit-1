@@ -55,6 +55,7 @@
 | 2026-12-30 | Dot | docs/app-icon/dot-ink-diffusion-1024.png, WORKLOG.md | 도자기 파편형에서 물감 확산 효과 요청 반영, 1024×1024 RGB PNG 시안 제공 | (이 커밋) |
 | 2026-12-30 | Claude | ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png, WORKLOG.md | 세현님이 고르신 Dot의 물감 확산 꽃 그림을 앱 아이콘으로 적용. 그림은 그대로 두고 가운데로만 옮김(1024×1024 RGB, 투명 없음). 빌드 2부터 반영. 단위 24개 통과 | (이 커밋) |
 | 2026-12-31 | Claude | ios/App/App.xcodeproj/project.pbxproj | 새 앱 아이콘이 들어간 TestFlight용 1.0(2)를 만들려고 빌드 번호를 2로 올림. 서명된 앱 파일과 iPhone 시뮬레이터 홈 화면의 아이콘 확인. 단위 24개 통과, 앱 코드는 e2e를 통과한 4afd161과 같음. 아직 업로드하지 않음 | (이 커밋) |
+| 2026-12-31 | Claude | src/components/RegionModal.tsx·SignupFields.tsx(새 파일), src/lib/auth.ts, src/lib/supabaseAuth.ts, src/screens/Settings.tsx, src/components/Modal.tsx, src/App.tsx, src/styles.css, README.md, tests/e2e/account.spec.ts | 구글·애플 계정에 언어 값이 없으면 로그인 직후 약관 동의·언어·국가 창 띄우기(로그인 방식과 무관) | 2eefaf1 |
 
 ## 대기 중
 
