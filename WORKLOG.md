@@ -30,6 +30,7 @@
 | 2026-12-30 | Claude | src/lib/ads.ts, tests/e2e/subscription.spec.ts | 키보드가 떠 있을 때 창을 닫으면 광고 배너가 피드 가운데에 뜨던 문제 수정(메뉴 위치 대신 높이로 계산). iPhone 시뮬레이터에서 구독 창·댓글 한도·테스트 광고 확인 | 27098d7 |
 | 2026-12-30 | Claude | docs/auth-email/ | 인증 메일을 throit 이름으로 보내는 설정 순서와 한국어 메일 템플릿 4개 추가 | d2e6284 |
 | 2026-12-30 | Muse | WORKLOG.md | 인증 메일 설정 작업 시작·로그인 대기 상태 기록 | (이 커밋) |
+| 2026-12-30 | Claude | src/lib/seed.ts(삭제), src/lib/initialData.ts, src/lib/stickerLibrary.ts, src/lib/social.ts, src/screens/Feed.tsx, tests/ | 세현님 요청으로 피드의 AI 예시 필렛 7장 삭제(쓰던 기기에서도 지워짐). 테스트용 필렛은 tests/fixtures/pages.ts로 이동. public/images/seeds는 기본 스티커가 쓰니 그대로 둠 | 38dbbc8 |
 
 ## 대기 중
 
