@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { authConfigured } from './authConfig';
 import { t } from './i18n';
+import type { Region } from './region';
 
 export type AuthProviderId = 'google' | 'apple';
 export type AuthUser = { uid: string; name: string; email: string; photo: string; provider: AuthProviderId | 'email' };
@@ -11,9 +12,10 @@ export type AuthAdapter = {
   /** recovery: 비밀번호 재설정 메일의 링크로 들어온 경우 */
   onChange: (cb: (u: AuthUser | null, recovery?: boolean) => void) => () => void;
   redirectResult?: () => Promise<SignInResult>;
-  signIn: (p: AuthProviderId, mode: AuthMode) => Promise<SignInResult>;
+  /** region: 새로 가입한 계정에만 저장해요. */
+  signIn: (p: AuthProviderId, mode: AuthMode, region?: Region) => Promise<SignInResult>;
   /** 이메일 가입. 확인 메일을 보냈으면 needsConfirm이 true예요. */
-  signUpEmail: (email: string, password: string) => Promise<{ needsConfirm: boolean; result: SignInResult }>;
+  signUpEmail: (email: string, password: string, region?: Region) => Promise<{ needsConfirm: boolean; result: SignInResult }>;
   signInEmail: (email: string, password: string) => Promise<SignInResult>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
@@ -60,9 +62,9 @@ export function takeAuthMessage(): string {
   return r!.isNew ? t('가입을 완료했어요. 환영해요!') : r!.mode === 'signup' ? t('이미 가입된 계정이라 로그인했어요.') : t('로그인했어요.');
 }
 
-export async function signIn(p: AuthProviderId, mode: AuthMode = 'login'): Promise<SignInResult> { const a = await load(); if (!a) throw Object.assign(new Error('not configured'), { code: 'throit/not-configured' }); const r = await a.signIn(p, mode); if (r) set({ lastResult: { ...r, mode }, status: 'signedIn', user: r.user }); return r; }
+export async function signIn(p: AuthProviderId, mode: AuthMode = 'login', region?: Region): Promise<SignInResult> { const a = await load(); if (!a) throw Object.assign(new Error('not configured'), { code: 'throit/not-configured' }); const r = await a.signIn(p, mode, region); if (r) set({ lastResult: { ...r, mode }, status: 'signedIn', user: r.user }); return r; }
 const need = async () => { const a = await load(); if (!a) throw Object.assign(new Error('not configured'), { code: 'throit/not-configured' }); return a; };
-export async function signUpEmail(email: string, password: string) { const r = await (await need()).signUpEmail(email, password); if (r.result) set({ lastResult: { ...r.result, mode: 'signup' }, status: 'signedIn', user: r.result.user }); return r; }
+export async function signUpEmail(email: string, password: string, region?: Region) { const r = await (await need()).signUpEmail(email, password, region); if (r.result) set({ lastResult: { ...r.result, mode: 'signup' }, status: 'signedIn', user: r.result.user }); return r; }
 export async function signInEmail(email: string, password: string) { const r = await (await need()).signInEmail(email, password); if (r) set({ lastResult: { ...r, mode: 'login' }, status: 'signedIn', user: r.user }); return r; }
 export async function resetPassword(email: string) { await (await need()).resetPassword(email); }
 export async function updatePassword(password: string) { await (await need()).updatePassword(password); set({ recovery: false }); }

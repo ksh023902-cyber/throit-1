@@ -2,6 +2,7 @@
 import type { AuthError, User } from '@supabase/supabase-js';
 import { getSupabase } from './supabaseClient';
 import { isNative, NATIVE_CALLBACK, openAuthSession, webHome } from './native';
+import type { Region } from './region';
 import type { AuthAdapter, AuthMode, AuthProviderId, AuthUser } from './auth';
 
 const PENDING = 'throit-auth-pending';
@@ -35,7 +36,9 @@ export function createSupabaseAuth(): AuthAdapter {
   // 메일 링크(가입 확인)로 들어왔는지 알려고, Supabase가 주소를 지우기 전에 읽어 둬요.
   const cameWithCode = new URLSearchParams(location.search).has('code');
   const sb = getSupabase();
-  const pending = (): { provider: AuthProviderId; mode: AuthMode } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
+  const pending = (): { provider: AuthProviderId; mode: AuthMode; region?: Region } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
+  /** 구글·애플로 새로 가입한 계정에 언어·국가를 적어요. 못 적어도 가입은 그대로 끝나요. */
+  const saveRegion = async (u: User, region?: Region) => { if (region && isNewUser(u)) await sb.auth.updateUser({ data: region }).catch(() => {}); };
   return {
     onChange: cb => {
       void sb.auth.getSession().then(({ data }) => cb(data.session ? toUser(data.session.user) : null));
@@ -58,9 +61,10 @@ export function createSupabaseAuth(): AuthAdapter {
       const u = data.session.user;
       // 비밀번호 재설정 링크로 들어오면 알림 대신 새 비밀번호 창이 떠요.
       if (!p && u.recovery_sent_at && Date.now() - Date.parse(u.recovery_sent_at) < 3600_000 && !isNewUser(u)) return null;
+      await saveRegion(u, p?.region);
       return { user: toUser(u), isNew: isNewUser(u), mode: p?.mode || 'signup' };
     },
-    signIn: async (provider, mode) => {
+    signIn: async (provider, mode, region) => {
       if (isNative()) {
         // iOS 앱: Safari 보기로 로그인하고 com.throit.app://auth-callback?code=… 로 돌아오면 세션으로 바꿔요.
         const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: NATIVE_CALLBACK, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
@@ -72,9 +76,10 @@ export function createSupabaseAuth(): AuthAdapter {
         const code = q.get('code'); if (!code) throw authError('no code');
         const { data: s, error: exErr } = await sb.auth.exchangeCodeForSession(code);
         if (exErr) throw authError(exErr.message);
+        await saveRegion(s.user, region);
         return { user: toUser(s.user), isNew: isNewUser(s.user) };
       }
-      sessionStorage.setItem(PENDING, JSON.stringify({ provider, mode }));
+      sessionStorage.setItem(PENDING, JSON.stringify({ provider, mode, region }));
       const redirectTo = home();
       const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
       if (error) { sessionStorage.removeItem(PENDING); throw authError(error.message); }
@@ -82,8 +87,8 @@ export function createSupabaseAuth(): AuthAdapter {
       location.assign(data.url);
       return null; // 구글·애플 화면으로 넘어가요. 돌아오면 redirectResult가 결과를 알려줘요.
     },
-    signUpEmail: async (email, password) => {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: home() } });
+    signUpEmail: async (email, password, region) => {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: home(), data: region } });
       if (error) throw fail(error);
       // 이미 가입된 이메일이면 Supabase가 빈 계정을 돌려줘요(누가 가입했는지 숨기려고).
       if (data.user && !data.session && data.user.identities?.length === 0) throw Object.assign(new Error('exists'), { code: 'user_already_exists' });

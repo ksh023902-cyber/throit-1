@@ -15,19 +15,20 @@ const mockAuth = () => {
   const emit = (u: unknown) => listeners.forEach(f => f(u));
   (window as any).__throitAuth = {
     onChange: (cb: (u: unknown, recovery?: boolean) => void) => { listeners.add(cb); setTimeout(() => cb(read('mock-user'), !!localStorage.getItem('mock-recovery')), 0); return () => listeners.delete(cb); },
-    signIn: async (p: string) => {
+    signIn: async (p: string, _mode: string, region?: unknown) => {
       if (p === 'apple' && localStorage.getItem('mock-apple-off')) throw Object.assign(new Error('x'), { code: 'auth/operation-not-allowed' });
       const accounts: string[] = read('mock-accounts') || [];
       const user = { uid: p + '-1', name: p === 'google' ? '김세현' : '', email: `${p}@example.com`, photo: '', provider: p };
-      const isNew = !accounts.includes(p);
+      const isNew = !accounts.includes(p); if (isNew) localStorage.setItem('mock-region', JSON.stringify(region ?? null));
       localStorage.setItem('mock-accounts', JSON.stringify([...accounts, p]));
       localStorage.setItem('mock-user', JSON.stringify(user)); emit(user);
       return { user, isNew };
     },
-    signUpEmail: async (email: string, password: string) => {
+    signUpEmail: async (email: string, password: string, region?: unknown) => {
       const users = read('mock-email-users') || {};
       if (users[email]) throw Object.assign(new Error('x'), { code: 'user_already_exists' });
       localStorage.setItem('mock-email-users', JSON.stringify({ ...users, [email]: password }));
+      localStorage.setItem('mock-region', JSON.stringify(region ?? null));
       return { needsConfirm: true, result: null };
     },
     signInEmail: async (email: string, password: string) => {
@@ -190,4 +191,28 @@ test('sign up with email and password, find a forgotten password on its own scre
   await expect(page.getByRole('status')).toHaveText('비밀번호를 바꿨어요.');
   await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test.describe('language and country at sign-up', () => {
+  const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('mock-region') || 'null'));
+  test.use({ locale: 'ja-JP' });
+  test('the device language and country are chosen first, can be changed, and are saved with the new account', async ({ page }) => {
+    await page.addInitScript(mockAuth); await page.goto('/');
+    const prompt = await openPrompt(page);
+    await expect(prompt.getByLabel('국가')).toHaveCount(0);
+    await prompt.getByRole('tab', { name: '회원가입' }).click();
+    const lang = prompt.getByLabel('언어'), country = prompt.getByLabel('국가');
+    await expect(lang).toHaveValue('ja'); await expect(country).toHaveValue('JP');
+    await page.screenshot({ path: 'test-results/screenshots/signup-region.png' });
+    await prompt.getByRole('checkbox', { name: /동의/ }).check();
+    const form = prompt.getByRole('form', { name: '이메일로 가입하기' });
+    await form.getByRole('textbox', { name: '이메일' }).fill('me@example.com'); await form.getByLabel('비밀번호').fill('longenough1');
+    await country.selectOption({ label: '캐나다' }); await lang.selectOption('fr');
+    await form.getByRole('button', { name: '이메일로 가입하기' }).click();
+    await expect(prompt.getByText('확인 메일을', { exact: false })).toBeVisible();
+    expect(await saved(page)).toEqual({ language: 'fr', country: 'CA' });
+    await country.selectOption('');
+    await prompt.getByRole('button', { name: 'Google로 가입하기' }).click(); await expect(prompt).toBeHidden();
+    expect(await saved(page)).toEqual({ language: 'fr', country: '' });
+  });
 });

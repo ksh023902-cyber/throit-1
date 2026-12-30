@@ -4,9 +4,10 @@ import { canPurchase, manageSubscription } from '../lib/purchases';
 import { APP_STORE_URL } from '../lib/plans';
 import { CONTACT_EMAIL, PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { storeError } from '../components/SubscribeModal';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { getLang, languages, setLang, t } from '../lib/i18n';
 import { authErrorMessage, deleteAccount, resetPassword, signIn, signInEmail, signOutAccount, signUpEmail, useAuth, type AuthProviderId } from '../lib/auth';
+import { countries, guessRegion, signupLanguages } from '../lib/region';
 import { useStore } from '../lib/store';
 import { Modal } from '../components/Modal';
 
@@ -23,14 +24,15 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
   const [email, setEmail] = useState(initialEmail), [password, setPassword] = useState(''), [info, setInfo] = useState('');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(false), [region, setRegion] = useState(guessRegion);
+  const lang = getLang(), countryList = useMemo(countries, [lang]);
   const off = auth.status === 'off';
   const needAgree = mode === 'signup' && !agreed;
 
   const start = async (p: AuthProviderId) => {
     setError(''); setInfo(''); setBusy(p);
     try {
-      await signIn(p, mode); // 결과 알림은 App이 띄워요(다른 페이지로 갔다가 돌아와도 똑같이).
+      await signIn(p, mode, mode === 'signup' ? region : undefined); // 결과 알림은 App이 띄워요(다른 페이지로 갔다가 돌아와도 똑같이).
     } catch (e) { setError(authErrorMessage(e, p)); }
     finally { setBusy(null); }
   };
@@ -42,7 +44,7 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
     setBusy('email');
     try {
       if (mode === 'login') await signInEmail(address, password);
-      else { const r = await signUpEmail(address, password); if (r.needsConfirm) setInfo(t('확인 메일을 {email}로 보냈어요. 메일의 링크를 누르면 가입이 끝나요.', { email: address })); }
+      else { const r = await signUpEmail(address, password, region); if (r.needsConfirm) setInfo(t('확인 메일을 {email}로 보냈어요. 메일의 링크를 누르면 가입이 끝나요.', { email: address })); }
       setPassword('');
     } catch (err) { setError(authErrorMessage(err, 'email')); }
     finally { setBusy(null); }
@@ -77,6 +79,10 @@ export function AccountSection({ onForgot, initialEmail = '' }: { onForgot: (ema
     </div>
     <div className="account-buttons" role="tabpanel" aria-label={mode === 'login' ? t('로그인') : t('회원가입')}>
       {mode === 'signup' && <label className="account-agree"><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} /><span><a href={TERMS_URL} target="_blank" rel="noreferrer">{t('이용약관')}</a> · <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{t('개인정보처리방침')}</a> {t('동의')}</span></label>}
+      {mode === 'signup' && <div className="account-region">
+        <label className="field"><span>{t('언어')}</span><select autoComplete="off" value={region.language} onChange={e => setRegion(r => ({ ...r, language: e.target.value }))} disabled={off}>{signupLanguages.map(l => <option key={l.id} value={l.id} lang={l.id}>{l.label}</option>)}</select></label>
+        <label className="field"><span>{t('국가')}</span><select autoComplete="country" value={region.country} onChange={e => setRegion(r => ({ ...r, country: e.target.value }))} disabled={off}><option value="">{t('선택 안 함')}</option>{countryList.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+      </div>}
       {(['google', 'apple'] as const).map(p => <button key={p} type="button" className={`sso-btn ${p}`} disabled={off || auth.status === 'loading' || !!busy || needAgree} onClick={() => start(p)}>
         {p === 'google' ? <GoogleMark /> : <AppleMark />}
         <span>{busy === p ? t('로그인 중…') : mode === 'login' ? t('{provider}로 로그인', { provider: providerName[p] }) : t('{provider}로 가입하기', { provider: providerName[p] })}</span>
