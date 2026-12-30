@@ -223,4 +223,33 @@ test.describe('language and country at sign-up', () => {
     await prompt.getByRole('tab', { name: '회원가입' }).click();
     await expect(prompt.getByLabel('언어')).toHaveValue('ko'); await expect(prompt.getByLabel('국가')).toHaveValue('KR');
   });
+  test('a first Google login from the log-in tab must agree and choose a country once', async ({ page }) => {
+    await page.addInitScript(mockAuth);
+    await page.addInitScript(() => {
+      // 계정에 언어·국가가 없는 서버를 흉내 내요.
+      const a = (window as any).__throitAuth, signIn = a.signIn, onChange = a.onChange;
+      const mark = (u: any) => u && { ...u, needsRegion: !localStorage.getItem('mock-saved') };
+      a.onChange = (cb: any) => onChange((u: any, r?: boolean) => cb(mark(u), r));
+      a.signIn = async (...args: unknown[]) => { const r = await signIn(...args); return { ...r, user: mark(r.user) }; };
+      a.regionMissing = async () => !localStorage.getItem('mock-saved');
+      a.saveRegion = async (r: unknown) => { if (localStorage.getItem('mock-fail')) throw new Error('x'); localStorage.setItem('mock-saved', JSON.stringify(r)); };
+    });
+    await page.goto('/');
+    const prompt = await openPrompt(page);
+    await prompt.getByRole('button', { name: 'Google로 로그인' }).click();
+    const ask = page.getByRole('dialog', { name: '언어와 국가' }), ok = ask.getByRole('button', { name: '확인' });
+    await expect(ask.getByLabel('국가')).toHaveValue('JP');
+    await page.screenshot({ path: 'test-results/screenshots/first-login-region.png' });
+    await expect(ok).toBeDisabled(); await expect(ask.getByRole('button', { name: '닫기' })).toHaveCount(0);
+    await page.keyboard.press('Escape'); await expect(ask).toBeVisible();
+    // 고르지 않고 새로 열어도 다시 물어봐요.
+    await page.reload(); await ask.getByRole('checkbox').check();
+    await ask.getByLabel('국가').selectOption({ label: '캐나다' }); await ask.getByLabel('언어').selectOption('fr');
+    await page.evaluate(() => localStorage.setItem('mock-fail', '1')); await ok.click();
+    await expect(ask.getByRole('alert')).toBeVisible();
+    await page.evaluate(() => localStorage.removeItem('mock-fail')); await ok.click();
+    await expect(ask).toBeHidden();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mock-saved')!))).toEqual({ language: 'fr', country: 'CA' });
+    await page.reload(); await expect(page.getByRole('button', { name: '피드', exact: true })).toBeVisible(); await expect(ask).toHaveCount(0);
+  });
 });

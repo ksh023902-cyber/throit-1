@@ -7,11 +7,13 @@ import type { Region } from './region';
 import type { AuthAdapter, AuthMode, AuthProviderId, AuthUser } from './auth';
 
 const PENDING = 'throit-auth-pending';
+/** 회원가입 탭에서 이미 고른 값. 계정에 적는 동안에는 다시 묻지 않아요. */
+let chosen: Region | undefined;
 const toUser = (u: User): AuthUser => {
   const m = u.user_metadata || {};
   const pr = u.app_metadata?.provider;
   const provider: AuthUser['provider'] = pr === 'apple' ? 'apple' : pr === 'google' ? 'google' : 'email';
-  return { uid: u.id, name: m.full_name || m.name || '', email: u.email || m.email || '', photo: m.avatar_url || m.picture || '', provider };
+  return { uid: u.id, name: m.full_name || m.name || '', email: u.email || m.email || '', photo: m.avatar_url || m.picture || '', provider, needsRegion: provider !== 'email' && !m.language && !chosen };
 };
 /** 처음 만든 계정이면 가입 시각과 마지막 로그인 시각이 거의 같아요. */
 const isNewUser = (u: User) => !u.last_sign_in_at || Math.abs(Date.parse(u.last_sign_in_at) - Date.parse(u.created_at)) < 60_000;
@@ -47,8 +49,13 @@ export function createSupabaseAuth(): AuthAdapter {
   const googleBack = googleToken ? googleSignIn(googleToken) : null;
   const settled = googleBack ? googleBack.then(() => {}, () => {}) : null;
   const pending = (): { provider: AuthProviderId; mode: AuthMode; region?: Region } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
-  /** 구글·애플로 새로 가입한 계정에 언어·국가를 적어요. 못 적어도 가입은 그대로 끝나요. */
-  const saveRegion = async (u: User, region?: Region) => { if (region && isNewUser(u)) await sb.auth.updateUser({ data: region }).catch(() => {}); };
+  chosen = pending()?.region;
+  /** 회원가입 탭에서 고른 언어·국가를 계정에 적어요. 못 적어도 가입은 그대로 끝나고, RegionModal이 다시 물어봐요. */
+  const applyChosen = async (u: User, region?: Region): Promise<User> => {
+    const r = region && !u.user_metadata?.language ? await sb.auth.updateUser({ data: region }).catch(() => null) : null;
+    chosen = undefined;
+    return r?.data?.user || u;
+  };
   return {
     onChange: cb => {
       let stopped = false, stop = () => {};
@@ -66,32 +73,32 @@ export function createSupabaseAuth(): AuthAdapter {
       const q = new URLSearchParams(location.search + '&' + location.hash.replace(/^#/, ''));
       const err = q.get('error_description') || q.get('error');
       if (err) {
+        chosen = undefined;
         sessionStorage.removeItem(PENDING);
         history.replaceState(null, '', location.pathname);
         throw Object.assign(authError(err), { provider: p?.provider || 'google' });
       }
       if (googleBack) {
         sessionStorage.removeItem(PENDING);
-        const u = await googleBack.catch(e => { throw Object.assign(e, { provider: 'google' }); });
-        await saveRegion(u, p?.region);
-        return { user: toUser(u), isNew: isNewUser(u), mode: p?.mode || 'login' };
+        const u = await googleBack.catch(e => { chosen = undefined; throw Object.assign(e, { provider: 'google' }); });
+        return { user: toUser(await applyChosen(u, p?.region)), isNew: isNewUser(u), mode: p?.mode || 'login' };
       }
       if (!p && !cameWithCode) return null;
       const { data } = await sb.auth.getSession();
       sessionStorage.removeItem(PENDING);
-      if (!data.session) return null;
+      if (!data.session) { chosen = undefined; return null; }
       const u = data.session.user;
       // 비밀번호 재설정 링크로 들어오면 알림 대신 새 비밀번호 창이 떠요.
       if (!p && u.recovery_sent_at && Date.now() - Date.parse(u.recovery_sent_at) < 3600_000 && !isNewUser(u)) return null;
-      await saveRegion(u, p?.region);
-      return { user: toUser(u), isNew: isNewUser(u), mode: p?.mode || 'signup' };
+      return { user: toUser(await applyChosen(u, p?.region)), isNew: isNewUser(u), mode: p?.mode || 'signup' };
     },
     signIn: async (provider, mode, region) => {
       if (isNative()) {
         if (provider === 'google' && GOOGLE_IOS_CLIENT_ID) {
-          const u = await googleSignIn(await googleIosToken(GOOGLE_IOS_CLIENT_ID, openAuthSession, postForm));
-          await saveRegion(u, region);
-          return { user: toUser(u), isNew: isNewUser(u) };
+          const token = await googleIosToken(GOOGLE_IOS_CLIENT_ID, openAuthSession, postForm);
+          chosen = region;
+          const u = await googleSignIn(token).catch(e => { chosen = undefined; throw e; });
+          return { user: toUser(await applyChosen(u, region)), isNew: isNewUser(u) };
         }
         // iOS 앱: Safari 보기로 로그인하고 com.throit.app://auth-callback?code=… 로 돌아오면 세션으로 바꿔요.
         const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: NATIVE_CALLBACK, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
@@ -101,10 +108,10 @@ export function createSupabaseAuth(): AuthAdapter {
         const q = new URLSearchParams(back.search + '&' + back.hash.replace(/^#/, ''));
         const err = q.get('error_description') || q.get('error'); if (err) throw authError(err);
         const code = q.get('code'); if (!code) throw authError('no code');
+        chosen = region;
         const { data: s, error: exErr } = await sb.auth.exchangeCodeForSession(code);
-        if (exErr) throw authError(exErr.message);
-        await saveRegion(s.user, region);
-        return { user: toUser(s.user), isNew: isNewUser(s.user) };
+        if (exErr) { chosen = undefined; throw authError(exErr.message); }
+        return { user: toUser(await applyChosen(s.user, region)), isNew: isNewUser(s.user) };
       }
       sessionStorage.setItem(PENDING, JSON.stringify({ provider, mode, region }));
       if (provider === 'google' && googleWebReady()) { location.assign(await googleWebUrl()); return null; }
@@ -129,6 +136,8 @@ export function createSupabaseAuth(): AuthAdapter {
     },
     resetPassword: async email => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: home() }); if (error) throw fail(error); },
     updatePassword: async password => { const { error } = await sb.auth.updateUser({ password }); if (error) throw fail(error); },
+    regionMissing: async () => { const { data, error } = await sb.auth.getUser(); if (error) throw error; return !data.user.user_metadata?.language; },
+    saveRegion: async region => { const { error } = await sb.auth.updateUser({ data: region }); if (error) throw fail(error); },
     signOut: async () => { await sb.auth.signOut(); },
     deleteAccount: async () => {
       // 올린 사진(media)과 구독 보관 사진(vault)을 먼저 지우고, 계정은 delete_user 함수가 지워요(README 참고).
