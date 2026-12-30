@@ -44,6 +44,7 @@
 | 2026-12-30 | Claude | src/lib/translate.ts, README.md | 자동 번역이 .env 값이 없는 빌드(Mac 앱 등)에서 꺼지던 문제 수정(로그인과 같은 Supabase 기본값 사용). 서버 상태 확인: translate·apple-subscription 함수 배포됨, 번역 API 키 비어 있음, subscriptions.sql 미실행, social·moderation·delete_user 적용됨 | (이 커밋) |
 | 2026-12-30 | Claude | src/lib/initialData.ts, tests/domain.test.ts | 프로필 기본 한 줄 소개를 `...`으로 변경. 고치지 않고 저장된 예전 기본 소개도 `...`으로 바뀌고, 직접 쓴 소개는 그대로 | (이 커밋) |
 | 2026-12-30 | Claude | src/lib/region.ts, tests/e2e/account.spec.ts | 가입 창에서 기기 언어에 나라가 없으면(ko) 다음 언어 설정(ko-KR)에서 국가를 미리 고르기 | c583fad |
+| 2026-12-30 | Claude | (운영 DB) supabase/subscriptions.sql | 세현님 허락을 받아 23:11에 운영 DB에서 실행. 요금제·월 사용량 표와 my_plan 함수 추가, 삭제된 데이터 없음. 웹에도 무료·베이직 월 3개 한도 적용. 실제 계정의 iPhone 시뮬레이터에서 구독 메뉴와 테스트 광고 확인. 다시 실행하지 않아도 됨 | (이 커밋) |
 
 ## 대기 중
 
