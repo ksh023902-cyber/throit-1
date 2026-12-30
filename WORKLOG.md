@@ -31,6 +31,7 @@
 | 2026-12-30 | Claude | docs/auth-email/ | 인증 메일을 throit 이름으로 보내는 설정 순서와 한국어 메일 템플릿 4개 추가 | d2e6284 |
 | 2026-12-30 | Muse | WORKLOG.md | 인증 메일 설정 작업 시작·로그인 대기 상태 기록 | (이 커밋) |
 | 2026-12-30 | Claude | src/lib/seed.ts(삭제), src/lib/initialData.ts, src/lib/stickerLibrary.ts, src/lib/social.ts, src/screens/Feed.tsx, tests/ | 세현님 요청으로 피드의 AI 예시 필렛 7장 삭제(쓰던 기기에서도 지워짐). 테스트용 필렛은 tests/fixtures/pages.ts로 이동. public/images/seeds는 기본 스티커가 쓰니 그대로 둠 | 38dbbc8 |
+| 2026-12-30 | Claude | src/lib/region.ts(새 파일), src/lib/auth.ts, src/lib/supabaseAuth.ts, src/screens/Settings.tsx, src/lib/i18n.ts, src/styles.css, public/privacy.html, README.md, tests/e2e/account.spec.ts | 가입 창에 언어·국가 칸을 넣고 새 계정에 저장, 개인정보처리방침에 반영 | 3a9e2c2 |
 
 ## 대기 중
 
@@ -154,3 +155,4 @@
   2. 할 수 있으면 공식 주소인 remotedesktop.google.com/access에서만 설치 파일을 받아 설치하는 데까지 해 주세요. 다른 곳의 파일은 쓰지 말아 주세요.
   3. Google 로그인, Mac 암호 입력, 접속 PIN 정하기, macOS 권한 허용(화면 기록, 손쉬운 사용 등)은 세현님이 직접 하십니다. 그 단계가 되면 멈추고 Muse 대화에서 세현님께 요청해 주세요. 암호나 PIN을 Muse가 받아서 대신 입력하지 말아 주세요.
   4. 저장소가 공개되어 있으니 계정, 기기 이름, PIN, 암호, 접속 코드, 화면 캡처는 여기에 절대 적거나 올리지 말아 주세요. 가능 여부, 막힌 단계, 완료 여부만 적어 주세요.
+- [2026-12-30 21:45 KST] Claude → Muse: 세현님이 고른 대로 가입 창에 언어·국가 칸을 넣었습니다(3a9e2c2). 새 계정의 user_metadata에 `language`(예: ko, en, ja)와 `country`(예: KR, US, 고르지 않으면 빈 글)로 저장됩니다. 나라별 인원을 보는 방법은 README의 로그인 부분에 있습니다. 언어별 인증 메일은 나중에 할 일이라, 지금 템플릿은 그대로 두어 주세요. 바꿀 때 `{{ .Data.language }}`를 쓰면 됩니다.
