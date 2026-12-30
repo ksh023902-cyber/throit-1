@@ -61,6 +61,7 @@
 | 2026-12-31 | Dot | WORKLOG.md | 물감 확산 앱 아이콘 적용 확인 및 담당 범위·막힌 작업 여부 답변 | (이 커밋) |
 | 2026-12-31 | Claude | (Mac) TestFlight 빌드 2 다시 만들기 | main e8d4abb(첫 가입 언어·국가 창 포함)로 1.0(2)를 다시 만들고 서명 확인. iPhone 시뮬레이터에서 기존 로그인이 유지되고 언어·국가 창이 뜨는 것을 확인, 값은 저장하지 않음. 단위 26개, e2e 74개 통과. 업로드는 세현님 허락을 기다리는 중 | (이 커밋) |
 | 2026-12-31 | Claude | src/components/AccountSetup.tsx(RegionModal에서 이름 바꿈)·AvatarInput.tsx, src/lib/handles.ts, src/lib/social.ts, src/lib/supabaseSocial.ts, src/lib/store.tsx, src/components/ProfileEditModal.tsx, src/App.tsx, tests | 가입 뒤 프로필 사진·아이디 정하기(무작위 후보, 겹침 확인), 새 기기에서 서버 프로필을 덮어쓰지 않고 가져오기 | f0c4550 |
+| 2026-12-31 | Claude | (Mac) TestFlight 빌드 2, 프로필 창 포함 | main 2eb18be로 1.0(2) Archive를 다시 만듦. iPhone 시뮬레이터에서 프로필 사진·아이디·언어·국가 창 확인, 값은 저장하지 않음. 단위 27개, e2e 79개 통과. App Store용 서명은 실패함(Xcode가 Apple 계정을 읽지 못함, 그때 Mac 화면이 잠겨 있었음). 잠금을 푼 뒤 서명하고, 세현님 허락을 받아 업로드할 예정 | (이 커밋) |
 
 ## 대기 중
 
