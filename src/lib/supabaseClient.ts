@@ -2,8 +2,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { supabaseConfig } from './authConfig';
 
+/** 로그인 요청이 응답 없이 멈추면 20초 뒤에 끊어서, 화면이 '로그인 중…'에 머물지 않게 해요. */
+const fetchWithLimit: typeof fetch = (input, init) => String(input instanceof Request ? input.url : input).includes('/auth/v1/') && !init?.signal ? fetch(input, { ...init, signal: AbortSignal.timeout(20_000) }) : fetch(input, init);
+
 let client: SupabaseClient | null = null;
 export function getSupabase(): SupabaseClient {
   // 로그인하고 돌아오면 주소의 ?code=…를 읽어 세션을 만들어요(PKCE). 세션은 이 기기 localStorage에 기억돼요.
-  return client ||= createClient(supabaseConfig.url, supabaseConfig.anonKey, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
+  return client ||= createClient(supabaseConfig.url, supabaseConfig.anonKey, { global: { fetch: fetchWithLimit }, auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
 }

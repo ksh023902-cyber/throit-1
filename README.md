@@ -124,7 +124,7 @@ npm run ios        # 빌드 → ios/App/App/public 으로 복사 → Xcode 열�
 
 Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in with Apple 권한은 `ios/App/App/App.entitlements`에 들어 있어요) Product → Archive → Distribute App으로 올려요.
 
-- 앱 안 구글·애플 로그인은 Safari 보기로 열고 `com.throit.app://auth-callback`으로 돌아와요(`src/lib/native.ts`). Supabase Authentication → URL Configuration → Redirect URLs에 `com.throit.app://auth-callback`을 추가하세요.
+- 앱 안 구글·애플 로그인은 iOS 시스템 로그인 창(`ios/App/App/AuthSessionPlugin.swift`)으로 열고 `com.throit.app://auth-callback`으로 돌아와요(`src/lib/native.ts`). Supabase Authentication → URL Configuration → Redirect URLs에 `com.throit.app://auth-callback`을 추가하세요.
 - 가입 확인·비밀번호 재설정 메일 링크는 앱 안에서는 `https://throit.com/`으로 가요.
 - 카메라·사진·마이크 권한 문구와 URL 스킴은 `ios/App/App/Info.plist`에 있어요.
 

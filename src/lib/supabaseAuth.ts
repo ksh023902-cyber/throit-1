@@ -29,7 +29,7 @@ const home = () => isNative() ? webHome() : new URL(import.meta.env.BASE_URL || 
 
 /** 로그인 화면을 열기 전에 Supabase 설정이 끝났는지 확인해요. 빠져 있으면 오류 코드만 보이는 화면 대신 앱 안에서 알려줘요. */
 const ensureProvider = async (url: string) => {
-  const check = await fetch(url, { redirect: 'manual' }).catch(() => null);
+  const check = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (!check || check.type === 'opaqueredirect' || check.status < 400) return;
   const body = await check.json().catch(() => ({})) as { msg?: string; error_description?: string };
   throw authError(body.msg || body.error_description || 'provider error');
@@ -100,7 +100,7 @@ export function createSupabaseAuth(): AuthAdapter {
           const u = await googleSignIn(token).catch(e => { chosen = undefined; throw e; });
           return { user: toUser(await applyChosen(u, region)), isNew: isNewUser(u) };
         }
-        // iOS 앱: Safari 보기로 로그인하고 com.throit.app://auth-callback?code=… 로 돌아오면 세션으로 바꿔요.
+        // iOS 앱: 시스템 로그인 창으로 로그인하고 com.throit.app://auth-callback?code=… 로 돌아오면 세션으로 바꿔요.
         const { data, error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: NATIVE_CALLBACK, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
         if (error) throw authError(error.message);
         await ensureProvider(data.url);

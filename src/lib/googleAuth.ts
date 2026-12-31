@@ -50,7 +50,7 @@ export function takeGoogleToken(): GoogleToken | null {
 
 /** iOS: 뒤집은 클라이언트 ID가 앱으로 돌아오는 주소의 스킴이에요. */
 export const googleIosRedirect = (clientId: string) => `${clientId.split('.').reverse().join('.')}:/oauth2redirect`;
-/** iOS: Safari 보기로 로그인하고, 돌아온 code를 ID 토큰으로 바꿔요(PKCE라서 보안 비밀이 필요 없어요). */
+/** iOS: 시스템 로그인 창으로 로그인하고, 돌아온 code를 ID 토큰으로 바꿔요(PKCE라서 보안 비밀이 필요 없어요). */
 export async function googleIosToken(clientId: string, open: (url: string, callback: string) => Promise<string>, post: (url: string, form: Record<string, string>) => Promise<{ id_token?: string }>): Promise<GoogleToken> {
   const nonce = random(), state = random(), verifier = random(), redirect = googleIosRedirect(clientId);
   const back = new URL(await open(authUrl({ client_id: clientId, redirect_uri: redirect, response_type: 'code', code_challenge: base64url(await sha256(verifier)), code_challenge_method: 'S256', nonce: await hashedNonce(nonce), state }), redirect));
