@@ -79,6 +79,7 @@
 | 2026-12-31 | Dot | docs/store-draft-dot/v3-black/*, WORKLOG.md | 세현님 요청으로 스토어 카드 배경 검정 통일, 기존 예시와 카피 유지 | (이 커밋) |
 | 2026-12-31 | Claude | ios/App/App/AuthSessionPlugin.swift, CapacitorView.swift, Info.plist, src/lib/native.ts, supabaseAuth.ts, supabaseClient.ts, package.json | 아이패드 TestFlight 1.0(1)에서 애플·구글 로그인과 가입이 무한 로딩된다는 신고 대응. 로그인 창을 iOS 시스템 로그인 창으로 바꾸고(@capacitor/browser 제거) 로그인 요청에 시간 제한(20초)을 둠. 확인창의 앱 이름을 throit으로 수정(이 부분은 아직 빌드 확인 전). iPad·iPhone 시뮬레이터에서 창 열기·취소 확인. 서버 무응답 때 멈추는 것만 재현했고, 실제 아이패드의 원인은 확정하지 못함. 단위 27개, e2e 80개 통과. TestFlight 새 빌드 필요 | b1b0b3b |
 | 2026-12-31 | Claude | (Mac) TestFlight 빌드 2, 로그인 수정 포함 | main c470980으로 npm ci, cap sync ios부터 다시 해서 1.0(2) Archive를 만듦. iPhone 시뮬레이터에서 애플·구글 로그인 확인창에 앱 이름이 throit으로 나오고, 애플 로그인 페이지가 열리고, 닫으면 버튼이 돌아오는 것을 확인. 실제 로그인 완료는 확인하지 않음. 단위 27개, e2e 80개 통과. App Store용 서명은 Xcode에 Apple 계정이 없다는 오류로 막혀 업로드 전 | (이 커밋) |
+| 2026-12-31 | Claude | (Mac) TestFlight 빌드 2 업로드 | 위 빌드 2를 18:34에 TestFlight에 올림(내부 테스트 전용이라 심사용으로는 못 씀, 테스트 광고). Xcode 계정은 정상이었고, 명령줄 xcodebuild만 계정을 읽지 못해 No Accounts로 실패함. Mac의 Apple Development 인증서로 구글 프레임워크와 앱을 서명해 팀 정보를 넣은 Archive를 Xcode Organizer의 Distribute App → TestFlight Internal Only로 올리니 성공. 경고는 구글 dSYM 없음과 2027년 4월부터 Xcode 27 필요. Apple 처리 완료와 아이패드 실제 로그인은 아직 확인 전. 다음 빌드 번호는 3부터 | (이 커밋) |
 
 ## 대기 중
 
