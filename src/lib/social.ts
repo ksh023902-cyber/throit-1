@@ -6,8 +6,8 @@ import { getAuthState, requireLogin, useAuth } from './auth';
 import { pageAssetIds, withAssets } from './domain';
 import { isMediaUrl, readMedia } from './storage';
 import { useStore } from './store';
-import { t } from './i18n';
-import { DEFAULT_HANDLE } from './handles';
+import { getLang, t } from './i18n';
+import { DEFAULT_HANDLE, isTakenError, randomHandles } from './handles';
 import { isBlockedError, pageHasBlockedText } from './moderation';
 import { countUp, isLimitError, openSubscribe, overLimit, refreshPlan } from './subscription';
 
@@ -28,6 +28,8 @@ export type SocialAdapter = {
   saveProfile: (me: string, p: { handle: string; bio: string; photo?: string }) => Promise<void>;
   /** 다른 사람이 쓰는 아이디인지(대소문자 무시) */
   handleTaken?: (me: string, handle: string) => Promise<boolean>;
+  /** 아이디를 서버에 먼저 잡아 둬요. 그사이 다른 사람이 정했으면 false예요. */
+  claimHandle?: (me: string, handle: string) => Promise<boolean>;
   uploadMedia: (me: string, assetId: string, blob: Blob) => Promise<string>;
   savePost: (me: string, page: DiaryPage, hidden: boolean) => Promise<void>;
   /** 내 필렛과, 다른 내 필렛이 쓰지 않는 사진을 지워요. */
@@ -133,10 +135,16 @@ export function useAuthor(authorId: string) {
 
 /** 서버에 있는 내 프로필. 서버가 없거나 확인하지 못하면 오류를 던져요. */
 export async function serverProfile(uid: string): Promise<SocialAuthor | undefined> { const a = await loadSocial(); if (!a?.handleTaken) throw new Error('off'); return (await a.authors([uid])).find(x => x.id === uid); }
-/** 확인하지 못하면(오프라인 등) 막지 않아요. */
-export async function handleTaken(uid: string, handle: string): Promise<boolean> { try { return !!await (await loadSocial())?.handleTaken?.(uid, handle); } catch { return false; } }
-/** 후보 가운데 아무도 쓰지 않는 것만. 모두 쓰고 있으면 마지막 후보를 남겨요. */
-export async function freeHandles(uid: string, list: string[]): Promise<string[]> { const used = await Promise.all(list.map(h => handleTaken(uid, h))); const free = list.filter((_, i) => !used[i]); return free.length ? free : list.slice(-1); }
+/** 아이디를 내 것으로 잡아요. 다른 사람이 쓰고 있으면 false. 확인하지 못하면(오프라인 등) 막지 않고, 올릴 때 다시 확인해요. */
+export async function claimHandle(uid: string, handle: string): Promise<boolean> {
+  try { const a = await loadSocial(); if (await a?.handleTaken?.(uid, handle)) return false; return await a?.claimHandle?.(uid, handle) ?? true; } catch { return true; }
+}
+/** 아무도 쓰지 않는 무작위 아이디를 하나 잡아요. */
+export async function claimRandomHandle(uid: string): Promise<string> {
+  const list = randomHandles(6, getLang());
+  for (const h of list) if (await claimHandle(uid, h)) return h;
+  return list[0];
+}
 
 // ---- 로그인한 동안 내 프로필과 올린 필렛을 서버에 맞춰 둬요 ----
 const SYNC_KEY = 'throit-synced';
@@ -151,8 +159,9 @@ async function share(a: SocialAdapter, uid: string, ids: string[]): Promise<Reco
   for (const id of ids) { if (isMediaUrl(id)) continue; const blob = await readMedia(id); if (blob) map[id] = await a.uploadMedia(uid, id, blob); }
   return map;
 }
+/** onHandleTaken: 오프라인에서 정한 아이디를 그사이 다른 사람이 쓰게 됐을 때. 다시 정하게 해요. */
 /** 바뀐 것만 올려요. 사진·스티커는 저장소에 올리고 그 주소로 바꿔 넣어요. */
-export function syncMine(data: AppData, uid: string) {
+export function syncMine(data: AppData, uid: string, onHandleTaken?: () => void) {
   queue = queue.then(async () => {
     const a = await loadSocial(); if (!a) return;
     const synced = readSynced(), hidden = new Set(data.hiddenIds || []);
@@ -161,7 +170,7 @@ export function syncMine(data: AppData, uid: string) {
     if (synced[profileKey] !== profileSig && p.handle !== DEFAULT_HANDLE) {
       const photo = p.photo ? (await share(a, uid, [p.photo]))[p.photo] || (isMediaUrl(p.photo) ? p.photo : undefined) : undefined;
       // 표현 때문에 거절되면 서버의 프로필은 그대로 두고 필렛은 마저 올려요.
-      const saved = await a.saveProfile(uid, { handle: p.handle, bio: p.bio, photo }).then(() => true, e => { if (isBlockedError(e)) return false; throw e; });
+      const saved = await a.saveProfile(uid, { handle: p.handle, bio: p.bio, photo }).then(() => true, e => { if (isTakenError(e)) { onHandleTaken?.(); return false; } if (isBlockedError(e)) return false; throw e; });
       if (saved) { synced[profileKey] = profileSig; writeSynced(synced); addAuthors([{ id: uid, handle: p.handle, bio: p.bio, photo }]); }
     }
     for (const page of data.published.filter(x => x.authorId === p.id)) {

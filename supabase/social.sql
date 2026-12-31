@@ -11,6 +11,9 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- 아이디는 대소문자만 달라도 같은 것으로 보고 한 사람만 써요. 아직 정하지 않은 기본 아이디는 빼요.
+create unique index if not exists profiles_handle_unique on public.profiles (lower(handle)) where lower(handle) not in ('', 'my.little.days');
+
 -- 2) 올린 필렛: 페이지 내용(page)을 통째로 저장해요
 create table if not exists public.posts (
   id text primary key check (id !~ '^seed-'),

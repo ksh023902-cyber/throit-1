@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-type Opts = { needsRegion?: boolean; server?: { handle: string; bio?: string; photo?: string }; taken?: string[] };
+type Opts = { needsRegion?: boolean; server?: { handle: string; bio?: string; photo?: string }; taken?: string[]; raced?: string[] };
 /** 이미 로그인한 계정 하나와, 프로필을 localStorage에 기억하는 가짜 서버 */
 const setup = async (page: Page, o: Opts = {}) => {
   await page.route('https://example.com/**', r => r.fulfill({ contentType: 'image/png', body: png }));
@@ -14,7 +14,9 @@ const setup = async (page: Page, o: Opts = {}) => {
       feed: async () => ({ pages: [], authors: [] }), postStats: async () => ({}), comments: async () => [], blocks: async () => [], followStats: async () => ({ followers: 0, following: 0, iFollow: false }),
       authors: async () => { const p = localStorage.getItem(KEY); return p ? [{ id: 'u-1', ...JSON.parse(p) }] : []; },
       handleTaken: async (_: string, h: string) => (o.taken || []).includes(h.toLowerCase()),
-      saveProfile: async (_: string, p: any) => { localStorage.setItem(KEY, JSON.stringify(p)); localStorage.setItem('mock-saves', String(Number(localStorage.getItem('mock-saves') || 0) + 1)); },
+      // 확인할 때는 비어 있었지만 저장하는 순간 서버가 거절하는 아이디
+      claimHandle: async (_: string, h: string) => { if (localStorage.getItem('mock-offline')) throw new Error('offline'); return !(o.raced || []).includes(h.toLowerCase()); },
+      saveProfile: async (_: string, p: any) => { if ((o.raced || []).includes(p.handle.toLowerCase())) throw Object.assign(new Error('duplicate key'), { code: '23505' }); localStorage.setItem(KEY, JSON.stringify(p)); localStorage.setItem('mock-saves', String(Number(localStorage.getItem('mock-saves') || 0) + 1)); },
       uploadMedia: async () => 'https://example.com/me.png',
     };
   }, o);
@@ -72,4 +74,15 @@ test('first Google or Apple login asks everything in one window', async ({ page 
   await d.getByRole('checkbox').check(); await d.getByLabel('국가').selectOption('CA'); await d.getByRole('button', { name: '확인' }).click(); await expect(d).toBeHidden();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mock-region')!))).toMatchObject({ country: 'CA' });
   await expect.poll(async () => (await saved(page))?.handle).toMatch(/\d{3}$/);
+});
+
+test('a username someone else took a moment earlier is refused, and asked again if it was chosen offline', async ({ page }) => {
+  await setup(page, { raced: ['raced.id'] });
+  const d = box(page), id = d.getByLabel('프로필 아이디'), ok = d.getByRole('button', { name: '확인' });
+  await id.fill('Raced.Id'); await ok.click(); await expect(d.getByRole('alert')).toHaveText('이미 쓰고 있는 아이디예요.');
+  // 오프라인이라 확인하지 못한 채 정했다면, 올릴 때 거절되고 창이 다시 떠요.
+  await page.evaluate(() => localStorage.setItem('mock-offline', '1')); await ok.click(); await expect(d).toBeHidden();
+  await expect(d).toBeVisible(); expect(await saved(page)).toBeNull();
+  await page.evaluate(() => localStorage.removeItem('mock-offline')); await id.fill('free.id'); await ok.click();
+  await expect.poll(async () => (await saved(page))?.handle).toBe('free.id'); await expect(d).toBeHidden();
 });

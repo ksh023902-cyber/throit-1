@@ -6,7 +6,7 @@ import { getLang, t } from '../lib/i18n';
 import { defaultBio } from '../lib/initialData';
 import { hasBlockedText } from '../lib/moderation';
 import { guessRegion } from '../lib/region';
-import { freeHandles, handleTaken, serverProfile, type SocialAuthor } from '../lib/social';
+import { claimHandle, claimRandomHandle, serverProfile, type SocialAuthor } from '../lib/social';
 import { useStore } from '../lib/store';
 import { StorageNotice } from '../screens/Settings';
 import { AvatarInput } from './AvatarInput';
@@ -51,21 +51,20 @@ function SetupForm({ uid, askRegion, askProfile, server }: { uid: string; askReg
   const [photo, setPhoto] = useState(data.profile.photo || server?.photo), [ideas, setIdeas] = useState(() => randomHandles(4, getLang())), [handle, setHandle] = useState(ideas[0]);
   const [busy, setBusy] = useState(false), [photoBusy, setPhotoBusy] = useState(false), [error, setError] = useState('');
   const reroll = () => { const next = randomHandles(4, getLang()); setIdeas(next); setHandle(next[0]); setError(''); };
-  const randomFree = async () => (await freeHandles(uid, randomHandles(4, getLang())))[0];
   /** 비워 두면 무작위 아이디. 문제가 있으면 오류 문구를 던져요. */
   const finalHandle = async () => {
     const typed = handle.trim().replace(/^@/, '');
-    if (!typed) return randomFree();
+    if (!typed) return claimRandomHandle(uid);
     if (!new RegExp(`^${HANDLE_PATTERN}$`).test(typed)) throw t('한글, 영문, 숫자, 마침표와 밑줄을 사용할 수 있어요.');
     if (hasBlockedText(typed)) throw t('쓸 수 없는 표현이 있어요.');
-    if (typed.toLowerCase() === DEFAULT_HANDLE || await handleTaken(uid, typed)) throw t('이미 쓰고 있는 아이디예요.');
+    if (typed.toLowerCase() === DEFAULT_HANDLE || !await claimHandle(uid, typed)) throw t('이미 쓰고 있는 아이디예요.');
     return typed;
   };
   const save = async (skip = false) => {
     if (busy || photoBusy) return;
     setError(''); setBusy(true);
     try {
-      const id = !askProfile ? '' : skip ? await randomFree() : await finalHandle();
+      const id = !askProfile ? '' : skip ? await claimRandomHandle(uid) : await finalHandle();
       if (askRegion) await saveRegion(region);
       if (askProfile) updateProfile({ ...data.profile, handle: id, photo: skip ? data.profile.photo || server?.photo : photo, bio: data.profile.bio === defaultBio && server?.bio ? server.bio : data.profile.bio });
     } catch (e) { setError(typeof e === 'string' ? e : authErrorMessage(e, 'google')); }

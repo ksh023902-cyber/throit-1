@@ -1,6 +1,7 @@
 /** Supabase로 올린 필렛·좋아요·댓글·팔로우를 주고받아요. 표는 supabase/social.sql에 있어요. */
 import { getSupabase } from './supabaseClient';
 import type { DiaryPage } from '../types';
+import { isTakenError } from './handles';
 import type { SocialAdapter, SocialAuthor } from './social';
 
 type ProfileRow = { id: string; handle: string; bio: string; photo_url: string | null };
@@ -47,6 +48,7 @@ export function createSupabaseSocial(): SocialAdapter {
     },
     setFollow: async (me, target, on) => { ok(on ? await sb.from('follows').upsert({ follower_id: me, following_id: target }, { ignoreDuplicates: true }) : await sb.from('follows').delete().eq('follower_id', me).eq('following_id', target)); },
     handleTaken: async (me, handle) => (ok(await sb.from('profiles').select('id').ilike('handle', handle.replace(/[\\%_]/g, '\\$&')).neq('id', me).limit(1)) as unknown[]).length > 0,
+    claimHandle: async (me, handle) => { const { error } = await sb.from('profiles').upsert({ id: me, handle }); if (error && !isTakenError(error)) throw error; return !error; },
     saveProfile: async (me, p) => { ok(await sb.from('profiles').upsert({ id: me, handle: p.handle, bio: p.bio, photo_url: p.photo || null, updated_at: new Date().toISOString() })); },
     uploadMedia: async (me, assetId, blob) => {
       const path = `${me}/${assetId}`;

@@ -5,6 +5,8 @@ export const HANDLE_WORDS = {
   ko: [['조용한', '포근한', '느긋한', '반짝이는', '다정한', '산뜻한', '고요한', '말랑한', '푸른', '맑은', '따뜻한', '싱그러운'], ['달빛', '종이', '구름', '고래', '단풍', '조약돌', '참새', '등불', '수달', '여우비', '새벽', '돌담', '은하수', '책갈피']],
   en: [['quiet', 'tiny', 'sunny', 'mellow', 'gentle', 'cozy', 'paper', 'misty', 'lucky', 'calm', 'bright', 'breezy'], ['moon', 'page', 'cloud', 'fern', 'pebble', 'otter', 'river', 'maple', 'lantern', 'sparrow', 'meadow', 'comet', 'acorn', 'harbor']],
 } as const;
+/** 그사이 다른 사람이 같은 아이디를 정해서 서버의 고유 인덱스(profiles_handle_unique)가 거절했어요. */
+export const isTakenError = (e: unknown) => (e as { code?: string })?.code === '23505';
 const pick = <T,>(list: readonly T[]): T => list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length];
 /** 욕설이나 혐오로 읽히는 숫자는 빼요. */
 const numbers = Array.from({ length: 900 }, (_, i) => String(i + 100)).filter(n => !/18|69|88|420|666/.test(n));

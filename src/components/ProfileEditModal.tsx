@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useAuth } from '../lib/auth';
 import { HANDLE_MAX, HANDLE_PATTERN } from '../lib/handles';
-import { handleTaken } from '../lib/social';
+import { claimHandle } from '../lib/social';
 import { hasBlockedText } from '../lib/moderation';
 import { AvatarInput } from './AvatarInput';
 import { Modal } from './Modal';
@@ -19,7 +19,7 @@ export function ProfileEditModal({ onClose, withLayout = false }: { onClose: () 
  const [handle, setHandle] = useState(data.profile.handle), [bio, setBio] = useState(data.profile.bio), [photo, setPhoto] = useState(data.profile.photo), [busy, setBusy] = useState(false);
  const [pageOrder, setPageOrder] = useState(() => data.drafts.map(p => p.id));
  const [hidden, setHidden] = useState(() => (data.hiddenIds || []).filter(id => data.drafts.some(p => p.id === id)));
- const save = async () => { if (hasBlockedText(handle, bio)) { notify(t('쓸 수 없는 표현이 있어요.')); return; } const id = handle.trim().replace(/^@/, ''); if (uid && id !== data.profile.handle) { setBusy(true); const taken = await handleTaken(uid, id); setBusy(false); if (taken) { notify(t('이미 쓰고 있는 아이디예요.')); return; } } const profile = { ...data.profile, handle: id, bio, photo }; if (withLayout) saveShelf(profile, { pageOrder, hiddenPageIds: hidden }); else updateProfile(profile); onClose(); };
+ const save = async () => { if (hasBlockedText(handle, bio)) { notify(t('쓸 수 없는 표현이 있어요.')); return; } const id = handle.trim().replace(/^@/, ''); if (uid && id !== data.profile.handle) { setBusy(true); const taken = !await claimHandle(uid, id); setBusy(false); if (taken) { notify(t('이미 쓰고 있는 아이디예요.')); return; } } const profile = { ...data.profile, handle: id, bio, photo }; if (withLayout) saveShelf(profile, { pageOrder, hiddenPageIds: hidden }); else updateProfile(profile); onClose(); };
  return <Modal title={t('프로필 편집')} onClose={onClose}><form onSubmit={e => { e.preventDefault(); if (handle.trim() && !busy) void save(); }}>
   <AvatarInput photo={photo} onPhoto={setPhoto} onBusy={setBusy} />
   <label className="field">{t('아이디')}<input aria-label={t('프로필 아이디')} required pattern={HANDLE_PATTERN} maxLength={HANDLE_MAX} value={handle} onChange={e => setHandle(e.target.value)} title={t('한글, 영문, 숫자, 마침표와 밑줄을 사용할 수 있어요.')} /></label>
