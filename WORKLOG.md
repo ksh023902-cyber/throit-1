@@ -63,6 +63,7 @@
 | 2026-12-31 | Claude | src/components/AccountSetup.tsx(RegionModal에서 이름 바꿈)·AvatarInput.tsx, src/lib/handles.ts, src/lib/social.ts, src/lib/supabaseSocial.ts, src/lib/store.tsx, src/components/ProfileEditModal.tsx, src/App.tsx, tests | 가입 뒤 프로필 사진·아이디 정하기(무작위 후보, 겹침 확인), 새 기기에서 서버 프로필을 덮어쓰지 않고 가져오기 | f0c4550 |
 | 2026-12-31 | Claude | (Mac) TestFlight 빌드 2, 프로필 창 포함 | main 2eb18be로 1.0(2) Archive를 다시 만듦. iPhone 시뮬레이터에서 프로필 사진·아이디·언어·국가 창 확인, 값은 저장하지 않음. 단위 27개, e2e 79개 통과. App Store용 서명은 실패함(Xcode가 Apple 계정을 읽지 못함, 그때 Mac 화면이 잠겨 있었음). 잠금을 푼 뒤 서명하고, 세현님 허락을 받아 업로드할 예정 | (이 커밋) |
 | 2026-12-31 | Claude | supabase/email-templates/*, scripts/email-templates.py | 인증 메일 4종을 계정 언어(user_metadata.language)별 17개 언어로 만듦. 언어 없는 기존 계정은 한국어, 목록에 없는 언어는 영어. Go 템플릿으로 렌더링 확인 | (이 커밋) |
+| 2026-12-31 | Claude | src/components/AccountSetup.tsx, src/lib/handles.ts, src/lib/i18n.ts, src/styles.css, tests | 가입 창의 아이디 후보를 없애고 칸 위에 랜덤 돌리기 버튼만 두기 | 99cd659 |
 
 ## 대기 중
 
