@@ -78,6 +78,7 @@
 
 | 2026-12-31 | Dot | docs/store-draft-dot/v3-black/*, WORKLOG.md | 세현님 요청으로 스토어 카드 배경 검정 통일, 기존 예시와 카피 유지 | (이 커밋) |
 | 2026-12-31 | Claude | ios/App/App/AuthSessionPlugin.swift, CapacitorView.swift, Info.plist, src/lib/native.ts, supabaseAuth.ts, supabaseClient.ts, package.json | 아이패드 TestFlight 1.0(1)에서 애플·구글 로그인과 가입이 무한 로딩된다는 신고 대응. 로그인 창을 iOS 시스템 로그인 창으로 바꾸고(@capacitor/browser 제거) 로그인 요청에 시간 제한(20초)을 둠. 확인창의 앱 이름을 throit으로 수정(이 부분은 아직 빌드 확인 전). iPad·iPhone 시뮬레이터에서 창 열기·취소 확인. 서버 무응답 때 멈추는 것만 재현했고, 실제 아이패드의 원인은 확정하지 못함. 단위 27개, e2e 80개 통과. TestFlight 새 빌드 필요 | b1b0b3b |
+| 2026-12-31 | Claude | (Mac) TestFlight 빌드 2, 로그인 수정 포함 | main c470980으로 npm ci, cap sync ios부터 다시 해서 1.0(2) Archive를 만듦. iPhone 시뮬레이터에서 애플·구글 로그인 확인창에 앱 이름이 throit으로 나오고, 애플 로그인 페이지가 열리고, 닫으면 버튼이 돌아오는 것을 확인. 실제 로그인 완료는 확인하지 않음. 단위 27개, e2e 80개 통과. App Store용 서명은 Xcode에 Apple 계정이 없다는 오류로 막혀 업로드 전 | (이 커밋) |
 
 ## 대기 중
 
