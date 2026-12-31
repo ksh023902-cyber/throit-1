@@ -119,6 +119,17 @@ def pick(kind, keys):
         out += ''.join('{{ $%s = %s }}' % (k, q(d[k], ensure_ascii=False)) for k in keys)
     return out + '{{ end }}'
 
+SUBJECT_LANGS = ['ja', 'zh-Hans']  # Supabase 제목 칸은 255자까지라 한국어·일본어·중국어(간체)만 나누고 나머지는 영어
+
+def subject(kind):
+    """제목 줄. 본문과 같은 규칙(빈 값은 한국어, 목록 밖은 영어)이지만 255자 제한 때문에 언어를 줄였어요."""
+    s = '{{$l:=print (index .Data "language")}}{{if eq $l "ko" "" "<nil>" "<no value>"}}' + strings(kind, 'ko')['subject']
+    for lang in SUBJECT_LANGS:
+        s += '{{else if eq $l "%s"}}%s' % (lang, strings(kind, lang)['subject'])
+    s += '{{else}}%s{{end}}' % strings(kind, 'en')['subject']
+    assert len(s) <= 250, (kind, len(s))
+    return s
+
 BODY = '''<!DOCTYPE html>
 <html dir="{{ $dir }}"><body style="margin:0;padding:0;background:#efefeb;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efefeb;padding:40px 16px;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans',sans-serif;">
@@ -139,7 +150,7 @@ def main():
     for kind in KINDS:
         with open(os.path.join(root, FILES[kind] + '.html'), 'w', encoding='utf-8') as f:
             f.write(pick(kind, ['title', 'body', 'button', 'foot', 'dir']) + '\n' + BODY)
-        subjects.append('%s:\n%s\n' % (NAMES[kind], pick(kind, ['subject']) + '{{ $subject }}'))
+        subjects.append('%s:\n%s\n' % (NAMES[kind], subject(kind)))
     with open(os.path.join(root, 'subjects.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(subjects))
 

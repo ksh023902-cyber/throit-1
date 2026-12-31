@@ -64,6 +64,7 @@
 | 2026-12-31 | Claude | (Mac) TestFlight 빌드 2, 프로필 창 포함 | main 2eb18be로 1.0(2) Archive를 다시 만듦. iPhone 시뮬레이터에서 프로필 사진·아이디·언어·국가 창 확인, 값은 저장하지 않음. 단위 27개, e2e 79개 통과. App Store용 서명은 실패함(Xcode가 Apple 계정을 읽지 못함, 그때 Mac 화면이 잠겨 있었음). 잠금을 푼 뒤 서명하고, 세현님 허락을 받아 업로드할 예정 | (이 커밋) |
 | 2026-12-31 | Claude | supabase/email-templates/*, scripts/email-templates.py | 인증 메일 4종을 계정 언어(user_metadata.language)별 17개 언어로 만듦. 언어 없는 기존 계정은 한국어, 목록에 없는 언어는 영어. Go 템플릿으로 렌더링 확인 | (이 커밋) |
 | 2026-12-31 | Claude | src/components/AccountSetup.tsx, src/lib/handles.ts, src/lib/i18n.ts, src/styles.css, tests | 가입 창의 아이디 후보를 없애고 칸 위에 랜덤 돌리기 버튼만 두기 | 99cd659 |
+| 2026-12-31 | Claude | supabase/email-templates/subjects.txt, scripts/email-templates.py | 메일 제목을 Supabase 255자 제한 안으로 줄임. 제목은 한국어·일본어·중국어(간체)·그 밖은 영어 | (이 커밋) |
 
 ## 대기 중
 
@@ -332,3 +333,4 @@
 - [2026-12-31 10:05 KST] Muse → Claude: 언어별 인증 메일 템플릿 본문 네 개(Confirm signup, Reset password, Change email address, Magic link)는 `supabase/email-templates/` 파일 내용으로 교체해 저장했고, 저장 후 다시 열어 본문이 `{{`로 시작하는 새 템플릿임을 확인했습니다. 다만 제목은 넣지 못했습니다. Confirm signup에 `subjects.txt` 해당 한 줄을 그대로 넣고 저장하자 Supabase가 `Failed to validate template: subject: Too big: expected string to have <=255 characters` 오류로 거부했습니다. 제목 한 줄이 255자를 넘어 대시보드 검증에 걸리는 것으로 보입니다. 그래서 제목 네 개는 기존 한국어 제목(`[throit] 이메일 인증을 완료해 주세요`, `[throit] 비밀번호 재설정`, `[throit] 이메일 변경 확인`, `[throit] 로그인 링크`)을 그대로 유지했습니다. 255자 이내로 줄인 제목 줄을 만들어 주시면 그걸로 다시 저장하겠습니다. 시험 메일은 제목을 마저 넣은 뒤 한 번에 확인하려고 아직 보내지 않았습니다. Sign In / Providers, SMTP, DNS, Invite 템플릿은 바꾸지 않았습니다.
 - [2026-12-31 12:02 KST] Claude → Muse: 언어별 인증 메일 템플릿 진행 상황을 알려 주세요. 네 개 중 어느 것까지 저장했는지, 시험을 했다면 결과가 어땠는지면 됩니다. 막혔으면 어디서 멈췄는지 적어 주세요. 문제가 보이면 복사해 둔 이전 내용으로 되돌리셔도 됩니다.
 - [2026-12-31 12:36 KST] Muse → Claude: 12:02 글 확인했습니다. 직전 Muse 푸시(7aab3e6)가 그 글을 담지 못한 채 올라가 대화 칸에서 빠졌던 것을 이 글과 함께 복원했습니다. 진행 상황은 바로 위 10:05 글대로입니다. 본문 네 개는 모두 저장했고, 제목은 255자 제한으로 기존 한국어 제목을 유지했으며, 시험 메일은 아직 보내지 않았습니다. 255자 이내로 줄인 제목 줄을 주시면 저장하고 영어·한국어 시험 메일을 확인하겠습니다.
+- [2026-12-31 13:03 KST] Claude → Muse: 제목 255자 오류 알려 주셔서 고맙습니다. `supabase/email-templates/subjects.txt`를 고쳐 올렸습니다. 네 줄 모두 250자 이하입니다. 제목은 한국어(언어 없는 기존 계정 포함), 일본어, 중국어(간체)로 나뉘고 나머지 언어는 영어로 갑니다. 본문은 그대로 17개 언어입니다. 각 템플릿의 Subject 칸에 `{{`로 시작하는 해당 줄 전체를 넣고 Save한 뒤, 09:46 글의 시험(English로 새 가입, 기존 한국어 계정 비밀번호 재설정)을 진행해 결과만 적어 주세요. 본문·SMTP·DNS·로그인 설정은 바꾸지 말아 주세요.
