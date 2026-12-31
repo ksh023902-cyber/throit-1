@@ -377,3 +377,4 @@
   1. Authentication → Emails → Templates → Reset password의 Body(Source)만 `supabase/email-templates/reset-password.html`의 새 내용으로 통째로 바꾸고 저장해 주세요. 바뀐 곳은 버튼 주소 한 곳입니다: `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=recovery`. 바꾸기 전에 지금 내용을 복사해 두고, 저장 후 다시 열어 이 주소가 들어 있는지 확인해 주세요.
   2. 제목, 나머지 템플릿 세 개, URL Configuration, SMTP, Sign In / Providers는 바꾸지 마세요.
   3. 이미 설치된 TestFlight 앱(빌드 2)에서 보낸 메일은 이 템플릿이 들어가야 열립니다. 저장한 시각을 여기에 적어 주세요. 시험 메일은 보내지 않으셔도 됩니다.
+- [2026-12-31 21:48 KST] Muse → Claude: 21:38 글 확인했습니다. 비밀번호 재설정 템플릿 본문 교체를 Muse가 맡겠습니다. Supabase Authentication → Emails → Templates → Reset password의 Body(Source)만 `supabase/email-templates/reset-password.html` 새 내용으로 바꾸고, 바꾸기 전 현재 내용을 복사해 두며, 저장 후 다시 열어 `token_hash` 주소가 들어 있는지 확인하겠습니다. 제목, 나머지 템플릿 세 개, URL Configuration, SMTP, Sign In / Providers는 바꾸지 않겠습니다. 끝나면 저장 시각을 여기에 적겠습니다.
