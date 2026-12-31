@@ -48,9 +48,9 @@ export function AccountSetup() {
 function SetupForm({ uid, askRegion, askProfile, server }: { uid: string; askRegion: boolean; askProfile: boolean; server?: SocialAuthor }) {
   const { data, updateProfile } = useStore();
   const [agreed, setAgreed] = useState(false), [region, setRegion] = useState(guessRegion);
-  const [photo, setPhoto] = useState(data.profile.photo || server?.photo), [ideas, setIdeas] = useState(() => randomHandles(4, getLang())), [handle, setHandle] = useState(ideas[0]);
+  const [photo, setPhoto] = useState(data.profile.photo || server?.photo), [handle, setHandle] = useState(() => randomHandles(1, getLang())[0]);
   const [busy, setBusy] = useState(false), [photoBusy, setPhotoBusy] = useState(false), [error, setError] = useState('');
-  const reroll = () => { const next = randomHandles(4, getLang()); setIdeas(next); setHandle(next[0]); setError(''); };
+  const reroll = () => { setHandle(randomHandles(2, getLang()).find(h => h !== handle)!); setError(''); };
   /** 비워 두면 무작위 아이디. 문제가 있으면 오류 문구를 던져요. */
   const finalHandle = async () => {
     const typed = handle.trim().replace(/^@/, '');
@@ -75,10 +75,9 @@ function SetupForm({ uid, askRegion, askProfile, server }: { uid: string; askReg
     <form className="account-setup" noValidate onSubmit={e => { e.preventDefault(); if (!askRegion || agreed) void save(); }}>
       {askProfile && <>
         <AvatarInput photo={photo} onPhoto={setPhoto} onBusy={setPhotoBusy} />
-        <label className="field">{t('아이디')}<input aria-label={t('프로필 아이디')} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={HANDLE_MAX} value={handle} onChange={e => { setHandle(e.target.value); setError(''); }} /></label>
-        <div className="handle-ideas">
-          {ideas.map(x => <button key={x} type="button" aria-pressed={handle === x} onClick={() => { setHandle(x); setError(''); }}>{x}</button>)}
-          <button type="button" className="handle-reroll" aria-label={t('아이디 새로 뽑기')} title={t('아이디 새로 뽑기')} onClick={reroll}><RefreshCw size={16} /></button>
+        <div className="field handle-field">
+          <div className="handle-top"><label htmlFor="setup-handle">{t('아이디')}</label><button type="button" className="handle-reroll" disabled={busy} onClick={reroll}><RefreshCw size={14} />{t('랜덤 돌리기')}</button></div>
+          <input id="setup-handle" aria-label={t('프로필 아이디')} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={HANDLE_MAX} value={handle} onChange={e => { setHandle(e.target.value); setError(''); }} />
         </div>
       </>}
       {askRegion && <SignupFields agreed={agreed} onAgree={setAgreed} region={region} onRegion={setRegion} disabled={busy} />}

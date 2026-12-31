@@ -29,13 +29,11 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 test('a new account picks a photo and a username; taken and blocked usernames are refused', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await setup(page, { taken: ['used.name'] });
-  const d = box(page), id = d.getByLabel('프로필 아이디'), ok = d.getByRole('button', { name: '확인' }), ideas = d.locator('.handle-ideas button[aria-pressed]');
-  await expect(ideas).toHaveCount(4);
-  const first = await ideas.allTextContents(); expect(new Set(first).size).toBe(4);
-  await expect(id).toHaveValue(first[0]);
-  await ideas.nth(2).click(); await expect(id).toHaveValue(first[2]);
+  const d = box(page), id = d.getByLabel('프로필 아이디'), ok = d.getByRole('button', { name: '확인' }), shuffle = d.getByRole('button', { name: '랜덤 돌리기' });
+  await expect(id).toHaveValue(/^[a-z가-힣._]+\d{3}$/);
+  expect((await shuffle.boundingBox())!.y).toBeLessThan((await id.boundingBox())!.y);
   await page.screenshot({ path: 'test-results/screenshots/account-setup.png' });
-  await d.getByRole('button', { name: '아이디 새로 뽑기' }).click(); await expect(id).not.toHaveValue(first[2]);
+  for (let i = 0; i < 3; i++) { const before = await id.inputValue(); await shuffle.click(); await expect(id).not.toHaveValue(before); await expect(id).toHaveValue(/^[a-z가-힣._]+\d{3}$/); }
   await id.fill('Used.Name'); await ok.click(); await expect(d.getByRole('alert')).toHaveText('이미 쓰고 있는 아이디예요.');
   await id.fill('병신'); await ok.click(); await expect(d.getByRole('alert')).toHaveText('쓸 수 없는 표현이 있어요.');
   await id.fill('a b'); await ok.click(); await expect(d.getByRole('alert')).toBeVisible();

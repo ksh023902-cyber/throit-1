@@ -15,7 +15,7 @@ const numbers = Array.from({ length: 900 }, (_, i) => String(i + 100)).filter(n 
 export function randomHandles(count: number, lang: string): string[] {
   const out = new Set<string>();
   while (out.size < count) {
-    const korean = lang === 'ko' && out.size % 2 === 0, [a, b] = HANDLE_WORDS[korean ? 'ko' : 'en'];
+    const korean = lang === 'ko' && pick([true, false]), [a, b] = HANDLE_WORDS[korean ? 'ko' : 'en'];
     out.add(korean ? pick(a) + pick(b) + pick(numbers) : [pick(a), pick(b)].join(pick(['.', '_'])) + pick(numbers));
   }
   return [...out];

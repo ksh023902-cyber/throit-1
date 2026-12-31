@@ -140,6 +140,7 @@ import { HANDLE_MAX, HANDLE_PATTERN, HANDLE_WORDS, randomHandles } from '../src/
 test('random usernames are distinct, valid, and never read as a blocked word',()=>{
  const valid=new RegExp(`^${HANDLE_PATTERN}$`);
  for(const lang of ['ko','en']){const list=randomHandles(200,lang);assert.equal(new Set(list).size,200);for(const h of list){assert.match(h,valid);assert.ok(h.length<=HANDLE_MAX);assert.ok(!hasBlockedText(h),h);}}
+ const ko=randomHandles(200,'ko');assert.ok(ko.some(h=>/^[가-힣]/.test(h))&&ko.some(h=>/^[a-z]/.test(h)));
  assert.ok(randomHandles(20,'en').every(h=>/^[a-z._]+\d{3}$/.test(h)));
  for(const [a,b] of [HANDLE_WORDS.ko,HANDLE_WORDS.en])for(const x of a)for(const y of b)for(const s of ['','.','_'])assert.ok(!hasBlockedText(x+s+y+'123'),x+s+y);
 });
