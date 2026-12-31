@@ -138,10 +138,13 @@ BODY = '''<!DOCTYPE html>
 <tr><td style="font-size:22px;font-weight:700;color:#252523;letter-spacing:-0.5px;padding-bottom:28px;">throit</td></tr>
 <tr><td style="font-size:17px;font-weight:600;color:#252523;padding-bottom:12px;">{{ $title }}</td></tr>
 <tr><td style="font-size:14px;line-height:1.6;color:#2c2c29;padding-bottom:28px;">{{ $body }}</td></tr>
-<tr><td><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#252523;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 28px;border-radius:999px;">{{ $button }}</a></td></tr>
+<tr><td><a href="@LINK@" style="display:inline-block;background:#252523;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 28px;border-radius:999px;">{{ $button }}</a></td></tr>
 <tr><td style="font-size:12px;line-height:1.6;color:#8a8a85;padding-top:28px;">{{ $foot }}</td></tr>
 </table></td></tr></table></body></html>
 '''
+
+# 재설정 링크는 요청한 브라우저가 아니어도(앱에서 요청하고 Safari에서 눌러도) 열리도록 토큰을 사이트에 바로 넘겨요.
+LINK = {'recovery': '{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=recovery'}
 
 def main():
     root = os.path.join(os.path.dirname(__file__), '..', 'supabase', 'email-templates')
@@ -149,7 +152,7 @@ def main():
     subjects = []
     for kind in KINDS:
         with open(os.path.join(root, FILES[kind] + '.html'), 'w', encoding='utf-8') as f:
-            f.write(pick(kind, ['title', 'body', 'button', 'foot', 'dir']) + '\n' + BODY)
+            f.write(pick(kind, ['title', 'body', 'button', 'foot', 'dir']) + '\n' + BODY.replace('@LINK@', LINK.get(kind, '{{ .ConfirmationURL }}')))
         subjects.append('%s:\n%s\n' % (NAMES[kind], subject(kind)))
     with open(os.path.join(root, 'subjects.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(subjects))

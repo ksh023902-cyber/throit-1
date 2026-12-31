@@ -19,7 +19,7 @@ type ProfileAsk = { uid: string; ask: boolean; server?: SocialAuthor };
  * 구글·애플 계정에 언어·국가가 없으면 약관 동의와 함께 받고, 아이디를 정한 적이 없으면 사진과 아이디를 받아요.
  */
 export function AccountSetup() {
-  const { user, status } = useAuth(), { data, ready, account, adoptProfile } = useStore();
+  const { user, status, recovery } = useAuth(), { data, ready, account, adoptProfile } = useStore();
   const uid = status === 'signedIn' && ready && user?.uid === account ? account : '';
   const needsRegion = !!uid && !!user?.needsRegion, needsProfile = !!uid && data.profile.handle === DEFAULT_HANDLE;
   const [region, setRegion] = useState<{ uid: string; ask: boolean } | null>(null), [profile, setProfile] = useState<ProfileAsk | null>(null);
@@ -41,6 +41,7 @@ export function AccountSetup() {
     return () => { live = false; };
   }, [uid, needsProfile]);
   if ((needsRegion && region?.uid !== uid) || (needsProfile && profile?.uid !== uid)) return null;
+  if (recovery) return null; // 새 비밀번호 창을 가리지 않게, 비밀번호를 정한 다음에 물어봐요.
   const askRegion = needsRegion && !!region?.ask, askProfile = needsProfile && !!profile?.ask;
   return askRegion || askProfile ? <SetupForm key={uid} uid={uid} askRegion={askRegion} askProfile={askProfile} server={profile?.server} /> : <StorageNotice />;
 }

@@ -87,6 +87,7 @@ export function authErrorMessage(e: unknown, p: AuthProviderId | 'email'): strin
   if (code === 'user_already_exists' || code === 'email_exists') return t('이미 가입된 이메일이에요. 로그인해주세요.');
   if (code === 'weak_password') return t('비밀번호가 너무 쉬워요. 8자 이상으로 더 길게 정해주세요.');
   if (code === 'email_address_invalid' || code === 'validation_failed' && p === 'email') return t('이메일 주소를 다시 확인해주세요.');
+  if (code === 'otp_expired') return t('메일 링크가 만료됐거나 이미 사용됐어요. 메일을 다시 받아주세요.');
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') return t('잠깐 사이에 너무 많이 시도했어요. 잠시 후 다시 시도해주세요.');
   if (code === 'email_provider_disabled' || code === 'signup_disabled') return t('지금은 이메일 가입을 받을 수 없어요.');
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return '';

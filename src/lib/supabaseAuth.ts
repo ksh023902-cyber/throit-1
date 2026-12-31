@@ -1,6 +1,6 @@
 /** Supabase로 구글·애플·이메일 로그인을 처리해요. 설정이 있을 때만 불러와서, 설정이 없으면 앱 크기에 영향을 주지 않아요. */
 import type { AuthError, User } from '@supabase/supabase-js';
-import { getSupabase } from './supabaseClient';
+import { getSupabase, recoverySender } from './supabaseClient';
 import { GOOGLE_IOS_CLIENT_ID, googleIosToken, googleWebReady, googleWebUrl, takeGoogleToken, type GoogleToken } from './googleAuth';
 import { isNative, NATIVE_CALLBACK, openAuthSession, postForm, webHome } from './native';
 import type { Region } from './region';
@@ -35,19 +35,37 @@ const ensureProvider = async (url: string) => {
   throw authError(body.msg || body.error_description || 'provider error');
 };
 
+type RecoveryLink = { tokenHash: string } | { access_token: string; refresh_token: string };
+/** 비밀번호 재설정 메일의 링크로 들어왔으면 토큰을 꺼내고 주소에서 바로 지워요. */
+const takeRecoveryLink = (): RecoveryLink | null => {
+  const q = new URLSearchParams(location.search + '&' + location.hash.replace(/^#/, ''));
+  if (q.get('type') !== 'recovery') return null;
+  const tokenHash = q.get('token_hash'), access_token = q.get('access_token'), refresh_token = q.get('refresh_token');
+  const link = tokenHash ? { tokenHash } : access_token && refresh_token ? { access_token, refresh_token } : null;
+  if (link) history.replaceState(null, '', location.pathname);
+  return link;
+};
+
 export function createSupabaseAuth(): AuthAdapter {
   // 메일 링크(가입 확인)로 들어왔는지 알려고, Supabase가 주소를 지우기 전에 읽어 둬요.
   const cameWithCode = new URLSearchParams(location.search).has('code');
   // 구글에서 곧바로 돌아왔으면 토큰을 먼저 세션으로 바꾸고, 그동안은 로그아웃으로 보이지 않게 기다려요.
   const googleToken = isNative() ? null : takeGoogleToken();
+  const recoveryLink = isNative() ? null : takeRecoveryLink();
   const sb = getSupabase();
+  const openRecovery = async (link: RecoveryLink) => {
+    const { error } = 'tokenHash' in link ? await sb.auth.verifyOtp({ token_hash: link.tokenHash, type: 'recovery' }) : await sb.auth.setSession(link);
+    if (error) throw fail(error);
+  };
+  const recoveryBack = recoveryLink ? openRecovery(recoveryLink) : null;
+  let recovered = false;
   const googleSignIn = async ({ token, nonce }: GoogleToken): Promise<User> => {
     const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
     if (error) throw authError(error.message);
     return data.user;
   };
   const googleBack = googleToken ? googleSignIn(googleToken) : null;
-  const settled = googleBack ? googleBack.then(() => {}, () => {}) : null;
+  const settled = recoveryBack ? recoveryBack.then(() => { recovered = true; }, () => {}) : googleBack ? googleBack.then(() => {}, () => {}) : null;
   const pending = (): { provider: AuthProviderId; mode: AuthMode; region?: Region } | null => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } };
   chosen = pending()?.region;
   /** 회원가입 탭에서 고른 언어·국가를 계정에 적어요. 못 적어도 가입은 그대로 끝나고, AccountSetup이 다시 물어봐요. */
@@ -61,7 +79,7 @@ export function createSupabaseAuth(): AuthAdapter {
       let stopped = false, stop = () => {};
       const listen = () => {
         if (stopped) return;
-        void sb.auth.getSession().then(({ data }) => cb(data.session ? toUser(data.session.user) : null));
+        void sb.auth.getSession().then(({ data }) => cb(data.session ? toUser(data.session.user) : null, recovered && !!data.session));
         const { data } = sb.auth.onAuthStateChange((e, s) => cb(s ? toUser(s.user) : null, e === 'PASSWORD_RECOVERY'));
         stop = () => data.subscription.unsubscribe();
       };
@@ -69,6 +87,8 @@ export function createSupabaseAuth(): AuthAdapter {
       return () => { stopped = true; stop(); };
     },
     redirectResult: async () => {
+      // 재설정 링크로 들어오면 알림 대신 새 비밀번호 창이 떠요. 링크가 만료됐으면 오류를 알려줘요.
+      if (recoveryBack) { sessionStorage.removeItem(PENDING); chosen = undefined; await recoveryBack; return null; }
       const p = pending();
       const q = new URLSearchParams(location.search + '&' + location.hash.replace(/^#/, ''));
       const err = q.get('error_description') || q.get('error');
@@ -76,7 +96,7 @@ export function createSupabaseAuth(): AuthAdapter {
         chosen = undefined;
         sessionStorage.removeItem(PENDING);
         history.replaceState(null, '', location.pathname);
-        throw Object.assign(authError(err), { provider: p?.provider || 'google' });
+        throw Object.assign(authError(err), { provider: p?.provider || 'google' }, q.get('error_code') === 'otp_expired' ? { code: 'otp_expired' } : {});
       }
       if (googleBack) {
         sessionStorage.removeItem(PENDING);
@@ -134,7 +154,7 @@ export function createSupabaseAuth(): AuthAdapter {
       if (error) throw fail(error);
       return { user: toUser(data.user), isNew: false };
     },
-    resetPassword: async email => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: home() }); if (error) throw fail(error); },
+    resetPassword: async email => { const { error } = await recoverySender().auth.resetPasswordForEmail(email, { redirectTo: home() }); if (error) throw fail(error); },
     updatePassword: async password => { const { error } = await sb.auth.updateUser({ password }); if (error) throw fail(error); },
     regionMissing: async () => { const { data, error } = await sb.auth.getUser(); if (error) throw error; return !data.user.user_metadata?.language; },
     saveRegion: async region => { const { error } = await sb.auth.updateUser({ data: region }); if (error) throw fail(error); },
