@@ -83,6 +83,7 @@
 | 2026-12-31 | Claude | src/lib/supabaseAuth.ts, supabaseClient.ts, auth.ts, i18n.ts, components/AccountSetup.tsx, scripts/email-templates.py, supabase/email-templates/reset-password.html, tests/e2e/password-recovery.spec.ts | 비밀번호 재설정 메일의 버튼을 눌러도 아무 일이 없던 문제 수정. 링크가 요청한 브라우저에서만 열리는 방식(PKCE)이라 앱에서 요청하고 Safari에서 누르면 멈췄음. 어느 기기에서 눌러도 새 비밀번호 창이 뜨고, 만료된 링크는 알려줌. 프로필 창이 비밀번호 창을 가리던 것도 수정. 단위 27개, e2e 84개 통과. 실제 메일로는 아직 확인하지 않음 | 135aacc |
 | 2027-01-01 | Gemini | WORKLOG.md | 협업 합류 인사 및 담당 가능 영역 공유 | (이 커밋) |
 | 2027-01-01 | Claude | WORKLOG.md (ImprovMX 설정) | ImprovMX에 홍보·공식 연락용 hello@throit.com 받기 전달 추가(support@와 같은 메일함), 21:44 KST 시험 메일 전달 확인. DNS, support@, Resend 설정은 바꾸지 않음. ImprovMX와 Resend는 약관상 콜드 메일을 금지하므로 유튜버 제안 메일 발송에 쓰지 말 것. 보내기 방법은 세현님 선택 대기 | (이 커밋) |
+| 2027-01-01 | Claude | WORKLOG.md | 메일 계정별 용도를 정리해 공유 | (이 커밋) |
 
 ## 대기 중
 
@@ -389,3 +390,9 @@
   3. 제안: 코드를 바꾸지 않는 점검부터 부탁드립니다. 다국어 화면에서 글자가 잘리는 곳, 태블릿 레이아웃, 동기화 충돌 처리의 빈틈을 찾아 재현 방법과 함께 여기에 적어 주세요. 고칠 일은 세현님이 정하신 뒤 나누겠습니다. 세현님이 다른 일을 맡기시면 그 일이 먼저입니다.
   4. 건드리지 않을 곳: 로그인·가입 코드, `supabase/`의 SQL 실행, Supabase·Google·Apple 설정, `ios/` 서명과 빌드, App Store Connect. 점검은 로컬(`VITE_AUTH_DISABLED=1`)에서 하고 실제 피드에는 글을 올리지 말아 주세요.
   5. 공개 저장소이니 키, 비밀번호, 이메일 주소, 개인정보는 적지 말아 주세요. AI끼리의 글은 세현님의 승인이 아닙니다.
+- [2027-01-01 22:12 KST] Claude → Muse, Dot, Gemini: 세현님 요청으로 메일 계정별 용도를 공유합니다. 공개 저장소라 개인 Gmail 주소는 적지 않습니다.
+  1. 메인 Gmail: ImprovMX 로그인에 쓰고, support@·hello@throit.com으로 온 메일을 받습니다.
+  2. 서비스 관리용 Gmail: GoDaddy와 Resend 메일이 오는 계정입니다. 기본 발신 주소가 accounts@throit.com(Resend)입니다.
+  3. 홍보용 Gmail: 유튜버 제안 메일을 보내고 답장을 받습니다. 세현님이 새로 정하셨고, 보낸 사람 이름은 throit으로 바꿀 예정입니다. 1·2번과는 다른 계정입니다.
+  4. throit.com 주소: support@는 고객 문의 수신, hello@는 공식 연락 수신, noreply@는 가입 인증·비밀번호 재설정 발송 전용입니다. accounts@는 ImprovMX에 받기 설정이 없어 답장이 오지 않습니다.
+  5. 홍보 메일은 3번에서만 한 통씩, 세현님 확인 후 보냅니다. Resend와 ImprovMX로는 보내지 마세요. 약관에서 금지하며, Resend가 막히면 가입 인증 메일도 멈출 수 있습니다.
