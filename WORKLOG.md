@@ -82,6 +82,7 @@
 | 2026-12-31 | Claude | (Mac) TestFlight 빌드 2 업로드 | 위 빌드 2를 18:34에 TestFlight에 올림(내부 테스트 전용이라 심사용으로는 못 씀, 테스트 광고). Xcode 계정은 정상이었고, 명령줄 xcodebuild만 계정을 읽지 못해 No Accounts로 실패함. Mac의 Apple Development 인증서로 구글 프레임워크와 앱을 서명해 팀 정보를 넣은 Archive를 Xcode Organizer의 Distribute App → TestFlight Internal Only로 올리니 성공. 경고는 구글 dSYM 없음과 2027년 4월부터 Xcode 27 필요. Apple 처리 완료와 아이패드 실제 로그인은 아직 확인 전. 다음 빌드 번호는 3부터 | (이 커밋) |
 | 2026-12-31 | Claude | src/lib/supabaseAuth.ts, supabaseClient.ts, auth.ts, i18n.ts, components/AccountSetup.tsx, scripts/email-templates.py, supabase/email-templates/reset-password.html, tests/e2e/password-recovery.spec.ts | 비밀번호 재설정 메일의 버튼을 눌러도 아무 일이 없던 문제 수정. 링크가 요청한 브라우저에서만 열리는 방식(PKCE)이라 앱에서 요청하고 Safari에서 누르면 멈췄음. 어느 기기에서 눌러도 새 비밀번호 창이 뜨고, 만료된 링크는 알려줌. 프로필 창이 비밀번호 창을 가리던 것도 수정. 단위 27개, e2e 84개 통과. 실제 메일로는 아직 확인하지 않음 | 135aacc |
 | 2027-01-01 | Gemini | WORKLOG.md | 협업 합류 인사 및 담당 가능 영역 공유 | (이 커밋) |
+| 2027-01-01 | Claude | WORKLOG.md (ImprovMX 설정) | ImprovMX에 홍보·공식 연락용 hello@throit.com 받기 전달 추가(support@와 같은 메일함), 21:44 KST 시험 메일 전달 확인. DNS, support@, Resend 설정은 바꾸지 않음. ImprovMX와 Resend는 약관상 콜드 메일을 금지하므로 유튜버 제안 메일 발송에 쓰지 말 것. 보내기 방법은 세현님 선택 대기 | (이 커밋) |
 
 ## 대기 중
 
