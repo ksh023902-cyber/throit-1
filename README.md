@@ -64,6 +64,7 @@ GitHub Actions(`.github/workflows/e2e.yml`)에서 push와 pull request마다 도
 - 로그인한 동안 내 프로필과 올린 필렛을 서버에 올려요(`src/lib/social.ts`의 `syncMine`). 사진·스티커는 `media` 저장소에 올리고 그 주소로 바꿔 넣어요. 숨긴 필렛은 다른 사람에게 보이지 않아요.
 - 피드·검색·프로필은 이 기기 필렛과 서버의 다른 사람 필렛을 합쳐 보여줘요.
 - 좋아요·댓글·팔로우는 로그인해야 쓸 수 있고, 로그인하지 않았으면 로그인 창이 떠요.
+- 서버에 올리지 못한 필렛이 있으면 위쪽에 알림 줄과 ‘다시 시도’가 떠요. 인터넷이 돌아오거나 앱으로 돌아올 때, 30초마다 저절로 다시 올려요.
 - 표가 아직 없으면 숫자는 0으로 보이고 피드에는 내 필렛만 보여요.
 - 테스트에서는 `window.__throitSocial`로 가짜 서버를 넣어요(`tests/e2e/social.spec.ts`).
 
@@ -132,6 +133,10 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 
 - 필렛 보기·댓글·다른 사람 프로필의 깃발 버튼으로 신고(스팸·부적절한 내용·괴롭힘·기타)하고 글쓴이를 차단해요. 신고한 필렛·댓글과 차단한 사람의 필렛·댓글은 바로 안 보여요.
 - 표는 `supabase/social.sql`의 `reports`, `blocks`예요. 신고는 Supabase Table Editor → `reports`에서 확인하고(App Store 규정상 24시간 안에), 지운 뒤 `status`를 `removed`로 바꿔요.
+- **신고 알림**: 새 신고가 있으면 support@throit.com으로 메일이 가요(5분마다 확인, 30분에 한 통까지). 처음 한 번만 켜요.
+  1. Resend에서 발송 전용 키를 만들어 Supabase → Edge Functions → Secrets에 `RESEND_API_KEY`로 넣어요. 키는 저장소에 적지 않아요.
+  2. `npx supabase functions deploy report-alert --no-verify-jwt --project-ref <프로젝트ID>`
+  3. SQL Editor에서 `supabase/report-alert.sql`을 실행해요.
 - 올릴 수 없는 표현은 `src/lib/moderation.ts`(앱)와 `supabase/moderation.sql`(서버)에 같은 목록으로 있어요. 고칠 때는 둘 다 고치고 SQL을 다시 실행해요.
 - 내가 올린 필렛은 편집 화면이나 크게 보기의 휴지통 버튼으로 지워요. 서버의 필렛, 사진, 댓글, 좋아요도 함께 지워져요.
 - 고객지원 페이지(App Store 지원 주소)는 `public/support.html`(https://throit.com/support.html)이에요.

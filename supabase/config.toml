@@ -8,3 +8,7 @@ import_map = "./functions/apple-subscription/deno.json"
 # README의 배포 명령(--no-verify-jwt)과 같아요.
 [functions.translate]
 verify_jwt = false
+
+# 예약 작업이 비밀 값 없이 불러요. 받는 값이 없고 30분에 한 통만 보내요.
+[functions.report-alert]
+verify_jwt = false

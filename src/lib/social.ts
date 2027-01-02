@@ -52,12 +52,12 @@ const me = () => getAuthState().user?.uid;
 export const socialError = () => t('지금은 반영하지 못했어요. 잠시 후 다시 시도해주세요.');
 
 // 화면 여러 곳이 같은 숫자를 보도록 한곳에 모아 둬요.
-type State = { feedReady: boolean; remote: DiaryPage[]; authors: Record<string, SocialAuthor>; stats: Record<string, PostStat>; follows: Record<string, FollowStat>; blocked: string[]; reported: string[] };
+type State = { feedReady: boolean; remote: DiaryPage[]; authors: Record<string, SocialAuthor>; stats: Record<string, PostStat>; follows: Record<string, FollowStat>; blocked: string[]; reported: string[]; /** 서버에 아직 반영하지 못한 내 필렛 */ unsent: string[] };
 // 차단한 사람과 신고한 글은 이 기기에도 기억해서 바로 가려요.
 const BLOCK_KEY = 'throit-blocked', REPORT_KEY = 'throit-reported';
 const readList = (k: string): string[] => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } };
 const writeList = (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 이번 방문 동안은 가려져요 */ } };
-let state: State = { feedReady: false, remote: [], authors: {}, stats: {}, follows: {}, blocked: typeof localStorage === 'undefined' ? [] : readList(BLOCK_KEY), reported: typeof localStorage === 'undefined' ? [] : readList(REPORT_KEY) };
+let state: State = { feedReady: false, remote: [], authors: {}, stats: {}, follows: {}, blocked: typeof localStorage === 'undefined' ? [] : readList(BLOCK_KEY), reported: typeof localStorage === 'undefined' ? [] : readList(REPORT_KEY), unsent: [] };
 const listeners = new Set<(s: State) => void>();
 const set = (fn: (s: State) => Partial<State>) => { state = { ...state, ...fn(state) }; listeners.forEach(f => f(state)); };
 export function useSocial(): State { const [s, setS] = useState(state); useEffect(() => { listeners.add(setS); setS(state); return () => { listeners.delete(setS); }; }, []); return s; }
@@ -159,10 +159,13 @@ async function share(a: SocialAdapter, uid: string, ids: string[]): Promise<Reco
   for (const id of ids) { if (isMediaUrl(id)) continue; const blob = await readMedia(id); if (blob) map[id] = await a.uploadMedia(uid, id, blob); }
   return map;
 }
+/** 이번에 올린 결과. unsent: 인터넷·서버 오류로 못 올림(다시 시도해요), limited: 월 한도, blocked: 표현 때문에 거절됨. */
+export type SyncResult = { unsent: string[]; limited: string[]; blocked: string[] };
 /** onHandleTaken: 오프라인에서 정한 아이디를 그사이 다른 사람이 쓰게 됐을 때. 다시 정하게 해요. */
 /** 바뀐 것만 올려요. 사진·스티커는 저장소에 올리고 그 주소로 바꿔 넣어요. */
-export function syncMine(data: AppData, uid: string, onHandleTaken?: () => void) {
-  queue = queue.then(async () => {
+export function syncMine(data: AppData, uid: string, onHandleTaken?: () => void): Promise<SyncResult> {
+  const result: SyncResult = { unsent: [], limited: [], blocked: [] };
+  const job = queue.then(async () => {
     const a = await loadSocial(); if (!a) return;
     const synced = readSynced(), hidden = new Set(data.hiddenIds || []);
     const p: Profile = data.profile, profileKey = `${uid}:profile`, profileSig = JSON.stringify([p.handle, p.bio, p.photo || '']);
@@ -178,11 +181,29 @@ export function syncMine(data: AppData, uid: string, onHandleTaken?: () => void)
       if (synced[key] === sig || removed.has(page.id) || (!hidden.has(page.id) && pageHasBlockedText(page))) continue;
       const shared = withAssets(page, await share(a, uid, pageAssetIds(page)));
       // 월 한도나 표현 때문에 거절된 필렛은 건너뛰고(이 기기에는 남아요) 나머지를 마저 올려요.
-      try { await a.savePost(uid, { ...shared, authorId: uid }, hidden.has(page.id)); } catch (e) { if (isLimitError(e) || isBlockedError(e)) continue; throw e; }
+      try { await a.savePost(uid, { ...shared, authorId: uid }, hidden.has(page.id)); } catch (e) { if (isLimitError(e)) { result.limited.push(page.id); continue; } if (isBlockedError(e)) { result.blocked.push(page.id); continue; } throw e; }
       synced[key] = sig; writeSynced(synced);
     }
-  }).catch(() => { /* 표가 아직 없거나 인터넷이 끊기면 다음에 다시 시도해요 */ });
-  return queue;
+  }).catch(() => {
+    // 표가 아직 없거나 인터넷이 끊기면 다음에 다시 시도해요. 무엇이 남았는지는 화면에 알려요.
+    const synced = readSynced(), hidden = new Set(data.hiddenIds || []);
+    result.unsent = data.published.filter(x => x.authorId === data.profile.id && !removed.has(x.id) && !result.limited.includes(x.id) && !result.blocked.includes(x.id)
+      && (hidden.has(x.id) || !pageHasBlockedText(x)) && synced[`${uid}:${x.id}`] !== `${x.publishedAt}|${hidden.has(x.id)}`).map(x => x.id);
+  }).then(() => {
+    // 기다리던 필렛이 이번에 한도에 걸렸으면 계속 알려요. 알리지 않으면 올라간 줄 알아요.
+    set(s => ({ unsent: [...result.unsent, ...result.limited.filter(id => s.unsent.includes(id))] }));
+  });
+  queue = job;
+  return job.then(() => result);
+}
+const UPLOAD_WAIT = 20_000;
+/** 방금 올린 필렛이 서버에 닿았는지 기다려요. 오래 걸리면 기다리지 않고 '아직'으로 알리고, 올리기는 뒤에서 계속해요. */
+export async function uploadPost(data: AppData, uid: string, id: string, onHandleTaken?: () => void): Promise<'ok' | 'unsent' | 'limited' | 'blocked'> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>(r => { timer = setTimeout(() => r(null), UPLOAD_WAIT); });
+  const r = await Promise.race([syncMine(data, uid, onHandleTaken), late]); clearTimeout(timer);
+  if (!r) { set(s => ({ unsent: [...new Set([...s.unsent, id])] })); return 'unsent'; }
+  return r.limited.includes(id) ? 'limited' : r.blocked.includes(id) ? 'blocked' : r.unsent.includes(id) ? 'unsent' : 'ok';
 }
 /** 올린 필렛을 서버에서 지워요. 지우지 못하면 오류 문구를 돌려줘요(이 기기의 필렛도 그대로 둬요). */
 export async function removePost(id: string): Promise<string> {
@@ -192,7 +213,7 @@ export async function removePost(id: string): Promise<string> {
     const a = await loadSocial(); if (!a) return;
     await a.deletePost(uid, id);
     const synced = readSynced(); delete synced[`${uid}:${id}`]; writeSynced(synced);
-    set(s => ({ remote: s.remote.filter(p => p.id !== id) }));
+    set(s => ({ remote: s.remote.filter(p => p.id !== id), unsent: s.unsent.filter(x => x !== id) }));
   });
   queue = job.catch(() => {});
   try { await job; return ''; } catch { removed.delete(id); return socialError(); }
