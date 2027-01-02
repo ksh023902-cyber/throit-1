@@ -3,7 +3,7 @@ import { BadgeCheck, Cloud, MessageCircle, Sparkles } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { getAuthState } from '../lib/auth';
-import { APP_STORE_URL, type PaidPlan } from '../lib/plans';
+import { APP_STORE_URL, listPrices, type PaidPlan } from '../lib/plans';
 import { buyPlan, canPurchase, loadPrices, restorePlan } from '../lib/purchases';
 import { useSubscription } from '../lib/subscription';
 import { useStore } from '../lib/store';
@@ -15,8 +15,10 @@ export const storeError = () => t('App Store에 연결하지 못했어요. 잠�
 export function SubscribeModal({ limited, onClose }: { limited?: 'comments' | 'posts'; onClose: () => void }) {
   const { notify } = useStore(); const { info } = useSubscription();
   const sell = canPurchase(), current = info?.plan;
-  const [plan, setPlan] = useState<PaidPlan>('premium'), [prices, setPrices] = useState<Partial<Record<PaidPlan, string>>>({}), [busy, setBusy] = useState(false);
-  useEffect(() => { if (!sell) return; let live = true; loadPrices().then(p => { if (live) setPrices(p); }).catch(() => { if (live) notify(storeError()); }); return () => { live = false; }; }, []);
+  const [plan, setPlan] = useState<PaidPlan>('premium'), [prices, setPrices] = useState<Partial<Record<PaidPlan, string>>>({}), [asked, setAsked] = useState(!sell), [busy, setBusy] = useState(false);
+  // 앱에서는 App Store의 현지 가격이 먼저예요. 답이 온 뒤에도 가격이 없을 때만 기본 가격을 보여줘요.
+  const shown = (p: PaidPlan) => prices[p] || (asked ? listPrices[p] : '');
+  useEffect(() => { if (!sell) return; let live = true; loadPrices().then(p => { if (!live) return; setPrices(p); if (!p.basic || !p.premium) notify(storeError()); }).catch(() => { if (live) notify(storeError()); }).finally(() => { if (live) setAsked(true); }); return () => { live = false; }; }, []);
   const run = async (job: () => Promise<'ok' | 'none' | 'cancelled' | 'other-account'>) => {
     setBusy(true);
     try {
@@ -35,7 +37,7 @@ export function SubscribeModal({ limited, onClose }: { limited?: 'comments' | 'p
     <div className="sub-plans" role="radiogroup" aria-label={t('구독')}>
       {(['basic', 'premium'] as const).map(p => <button key={p} type="button" role="radio" aria-checked={plan === p} aria-label={names[p]} className={`sub-plan ${plan === p ? 'active' : ''}`} disabled={current === p} onClick={() => setPlan(p)}>
         <span className="sub-plan-name">{names[p]}{current === p && <BadgeCheck size={18} />}</span>
-        {prices[p] && <strong className="sub-plan-price">{t('{price} / 월', { price: prices[p] })}</strong>}
+        {shown(p) && <strong className="sub-plan-price">{t('{price} / 월', { price: shown(p) })}</strong>}
         <span className="sub-perks">{perks[p].map(([Icon, text]) => <span key={text}><Icon size={18} />{text}</span>)}</span>
       </button>)}
     </div>

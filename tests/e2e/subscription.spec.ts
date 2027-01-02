@@ -1,6 +1,6 @@
 import { addFeed, test, expect, type Page } from './feed';
 
-type Opts = { plan?: 'free' | 'basic' | 'premium'; limit?: number | null; used?: number; store?: boolean; redeem?: string; serverFull?: boolean; subscriptions?: boolean };
+type Opts = { plan?: 'free' | 'basic' | 'premium'; limit?: number | null; used?: number; store?: boolean; prices?: 'empty' | 'fail'; redeem?: string; serverFull?: boolean; subscriptions?: boolean };
 /** 가짜 로그인·서버·App Store·광고. __log에 부른 일을 적어요. */
 const mock = (o: Opts) => {
   const w = window as any, log: any[] = (w.__log = []);
@@ -15,7 +15,7 @@ const mock = (o: Opts) => {
     redeem: async (list: string[]) => { log.push(['redeem', list]); const r = o.redeem || 'ok'; if (r === 'ok') plan = list[0].split(':')[1] as any; return r; },
   };
   if (o.store !== false) w.__throitStore = {
-    prices: async () => ({ basic: '₩1,000', premium: '₩4,900' }),
+    prices: async () => { if (o.prices === 'fail') throw new Error('store'); return o.prices === 'empty' ? {} : { basic: '$0.99', premium: '$3.99' }; },
     buy: async (id: string, account: string) => { log.push(['buy', id, account]); return w.__cancel ? null : { jws: `jws:${id.split('.')[3]}`, account }; },
     owned: async (ask: boolean) => ask ? [{ jws: 'jws:premium', account: '' }] : [{ jws: 'jws:premium', account: 'someone-else' }],
     onUpdate: () => {}, manage: async () => { log.push(['manage']); },
@@ -44,7 +44,7 @@ test('free: buy premium in the app; ads go away, cloud storage turns on, and set
   const row = await settings(page); await expect.poll(() => lastAd(page)).toBe('no-ad');
   await row.getByRole('button', { name: '구독하기' }).click();
   const d = dialog(page);
-  await expect(d.getByRole('radio', { name: '베이직' })).toContainText('₩1,000 / 월'); await expect(d.getByRole('radio', { name: '프리미엄' })).toContainText('₩4,900 / 월');
+  await expect(d.getByRole('radio', { name: '베이직' })).toContainText('$0.99 / 월'); await expect(d.getByRole('radio', { name: '프리미엄' })).toContainText('$3.99 / 월');
   await expect(d.getByRole('link', { name: '이용약관' })).toBeVisible(); await expect(d.getByRole('link', { name: '개인정보처리방침' })).toBeVisible();
   await page.screenshot({ path: 'test-results/screenshots/subscribe-plans.png' });
   await d.getByRole('button', { name: '구독하기' }).click(); await expect(d).toBeHidden();
@@ -55,6 +55,16 @@ test('free: buy premium in the app; ads go away, cloud storage turns on, and set
   await row.getByRole('button', { name: '구독 관리' }).click(); expect(await log(page, 'manage')).toHaveLength(1);
   await page.screenshot({ path: 'test-results/screenshots/subscribe-settings.png' });
   await nav(page, '피드'); await page.waitForTimeout(200); expect(await lastAd(page)).toBe('no-ad');
+});
+
+for (const o of [{ prices: 'empty' }, { prices: 'fail' }, { store: false }] as Opts[]) test(`prices show even without the App Store: ${JSON.stringify(o)}`, async ({ page }) => {
+  await open(page, { ...o, used: 3, limit: 3 });
+  await page.locator('.feed-pin').first().getByRole('button', { name: '댓글 보기 (0)' }).click(); await comment(page, '넘침'); const d = dialog(page);
+  await expect(d.getByRole('radio', { name: '베이직' })).toContainText('₩1,000 / 월'); await expect(d.getByRole('radio', { name: '프리미엄' })).toContainText('₩4,900 / 월');
+  // App Store 상품이 없으면 살 수 없어요.
+  if (o.store === false) await expect(d.getByRole('button', { name: '구독하기' })).toHaveCount(0);
+  else { await expect(d.getByRole('button', { name: '구독하기' })).toBeDisabled(); await expect(page.locator('.toast')).toContainText('App Store'); }
+  await page.screenshot({ path: 'test-results/screenshots/subscribe-prices.png' });
 });
 
 test('basic: no ads, monthly limit still applies, can switch to premium', async ({ page }) => {
