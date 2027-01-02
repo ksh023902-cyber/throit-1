@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
-import { useMedia } from '../lib/storage';
+import { DEFAULT_AVATAR, useMedia } from '../lib/storage';
 import { toggleBlock, useAllPublished, useAuthor, useSocial } from '../lib/social';
 import type { DiaryPage } from '../types';
 import { Modal } from './Modal';
@@ -11,7 +11,7 @@ import { FollowButton, FollowStats, ReportButton } from './Social';
 export function AuthorAvatar({authorId}:{authorId:string}) {
  const {photo}=useAuthor(authorId);
  const url=useMedia(photo);
- return <img className="author-photo" src={url||`${import.meta.env.BASE_URL}images/avatar-flower.png`} alt={t('작성자 프로필 사진')}/>;
+ return <img className="author-photo" src={url||DEFAULT_AVATAR} alt={t('작성자 프로필 사진')}/>;
 }
 /** 다른 사람 프로필: 사진·아이디·소개, 필렛·팔로워·팔로잉 수, 팔로우 버튼, 올린 필렛. */
 export function AuthorProfile({authorId,onClose}:{authorId:string;onClose:()=>void}) {

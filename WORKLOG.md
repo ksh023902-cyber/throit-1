@@ -101,6 +101,7 @@
 
 | 2027-01-03 | Dot | WORKLOG.md | 세현님 요청으로 디지털 아트·그래픽 디자인 창작자 섭외 조사 범위 확대 | (이 커밋) |
 | 2027-01-03 | Claude | src/components/SubscribeModal.tsx, src/lib/plans.ts, tests/e2e/subscription.spec.ts, README.md | 구독 창에 금액이 안 보이던 문제 수정. App Store가 가격을 주지 않거나 웹일 때 베이직 ₩1,000, 프리미엄 ₩4,900을 표시. 앱에서 가격이 오면 그 가격이 먼저이고, 가격이 없으면 구독하기 버튼은 계속 꺼 둠. 단위 30개, 구독 e2e 11개 통과. iOS 앱에는 다음 빌드(3)부터 들어감 | 1efae94 |
+| 2027-01-03 | Claude | public/images/avatar-line.svg, src/lib/storage.ts, src/components/{AuthorProfile,AvatarInput}.tsx, src/screens/Bookshelf.tsx, src/styles.css, tests/fixtures/avatar-flower.png, tests/e2e/journey.spec.ts | 기본 프로필 그림을 앱 아이콘 꽃의 선만 남긴 SVG(약 1KB)로 교체하고 책장·프로필 편집·가입 화면의 ✳도 같은 그림으로 통일. 917KB짜리 이전 그림은 테스트용으로만 옮김 | (이 커밋) |
 
 ## 대기 중
 

@@ -172,7 +172,7 @@ test('saved tags personalize the next visit and profile edits persist', async ({
   await page.getByRole('button', { name: '프로필 편집' }).click();
   await page.getByRole('textbox', { name: '프로필 아이디' }).fill('new.diary');
   await page.getByRole('textbox', { name: '한 줄 소개' }).fill('매일 조금씩 쌓이는 나');
-  await page.getByLabel('프로필 사진 변경').setInputFiles('public/images/avatar-flower.png');
+  await page.getByLabel('프로필 사진 변경').setInputFiles('tests/fixtures/avatar-flower.png');
   await page.getByRole('button', { name: '저장하기', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('저장했어요');
   await page.reload();
@@ -200,7 +200,7 @@ test('photo and playable video sticker attachments persist after refresh', async
   await addSticker(page, '✿');
   let attach = await openAttach(page);
   await attach.getByRole('button', { name: '사진', exact: true }).click();
-  await page.getByLabel('연결할 파일', { exact: true }).setInputFiles('public/images/avatar-flower.png');
+  await page.getByLabel('연결할 파일', { exact: true }).setInputFiles('tests/fixtures/avatar-flower.png');
   await expect(attach).toHaveCount(0);
 
   // ★ 스티커에 영상 연결
