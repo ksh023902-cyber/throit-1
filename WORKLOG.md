@@ -100,6 +100,7 @@
 | 2027-01-03 | Dot | WORKLOG.md | 세현님 승인으로 신고 알림 매시간 읽기 전용 확인 시작 | (이 커밋) |
 
 | 2027-01-03 | Dot | WORKLOG.md | 세현님 요청으로 디지털 아트·그래픽 디자인 창작자 섭외 조사 범위 확대 | (이 커밋) |
+| 2027-01-03 | Claude | src/components/SubscribeModal.tsx, src/lib/plans.ts, tests/e2e/subscription.spec.ts, README.md | 구독 창에 금액이 안 보이던 문제 수정. App Store가 가격을 주지 않거나 웹일 때 베이직 ₩1,000, 프리미엄 ₩4,900을 표시. 앱에서 가격이 오면 그 가격이 먼저이고, 가격이 없으면 구독하기 버튼은 계속 꺼 둠. 단위 30개, 구독 e2e 11개 통과. iOS 앱에는 다음 빌드(3)부터 들어감 | 1efae94 |
 
 ## 대기 중
 

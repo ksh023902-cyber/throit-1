@@ -151,7 +151,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 | 서버 저장·기기 간 동기화 | 없음 | 없음 | 있음 |
 
 - 결제는 애플 인앱결제(`src/lib/purchases.ts`, `@capgo/native-purchases`)이고 iOS 앱 안에서만 돼요. 서버 함수 `supabase/functions/apple-subscription`이 애플 서명을 확인해 `subscriptions` 표에 적고, 갱신·해지·환불도 애플이 이 함수로 알려줘요.
-- **가격**은 베이직 월 1,000원, 프리미엄 월 4,900원이에요. App Store Connect에서만 정해요. 앱은 거기서 받은 현지 가격을 보여줘요.
+- **가격**은 베이직 월 1,000원, 프리미엄 월 4,900원이에요. 실제 결제 가격은 App Store Connect에서 정해요. 앱은 거기서 받은 현지 가격을 보여주고, 가격을 받지 못했을 때와 웹에서는 `src/lib/plans.ts`의 `listPrices`를 보여줘요. 가격을 바꾸면 둘 다 고쳐요.
 - **월 한도**는 `plan_limits` 표의 숫자예요(무료·베이직은 댓글 3개, 게시물 3개로 시작, null이면 무제한). 앱을 다시 올리지 않고 SQL로 바꿔요: `update public.plan_limits set comments_per_month = 30, posts_per_month = 10 where plan in ('free', 'basic');`
 - 달은 한국 시간으로 1일에 바뀌고, 지운 댓글·게시물도 센 채로 남아요. 이미 올린 필렛을 고쳐 올리는 건 세지 않아요.
 - 테스트: `npm test`(서명 확인), `npm run test:sql`(한도·권한, Postgres 필요), `tests/e2e/subscription.spec.ts`(화면).
