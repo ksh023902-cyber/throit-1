@@ -1,5 +1,7 @@
 /** 신고 알림 메일. 신고한 사람이나 신고된 글은 메일에 넣지 않아요. */
 export type DueReport = { id: string; kind: string; reason: string };
+/** 받는 주소: 쉼표로 여러 개를 적을 수 있고, 비어 있으면 고객지원 주소예요. */
+export const recipients = (value?: string) => { const list = (value || '').split(',').map(x => x.trim()).filter(Boolean); return list.length ? list : ['support@throit.com']; };
 const KIND: Record<string, string> = { post: '필렛', comment: '댓글', user: '사용자' };
 const REASON: Record<string, string> = { spam: '스팸', inappropriate: '부적절한 내용', harassment: '괴롭힘·혐오', other: '기타' };
 export function alertMail(reports: DueReport[], dashboard: string) {

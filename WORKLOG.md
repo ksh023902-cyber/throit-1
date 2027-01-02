@@ -95,6 +95,7 @@
 | 2027-01-03 | Claude | WORKLOG.md | 세현님 승인으로 영어권 창작자 후보 9곳(블로그)을 조사해 Dot에게 전달 | (이 커밋) |
 | 2027-01-03 | Claude | src/lib/social.ts, src/lib/store.tsx, src/screens/Editor.tsx, src/App.tsx, supabase/report-alert.sql, supabase/functions/report-alert/, tests, README.md | 서버에 올리지 못한 필렛을 올렸다고 알리던 문제 수정(알림 줄, 다시 시도, 자동 재시도, 한도 거절 시 초안 유지). 새 신고를 운영자 메일로 알리는 함수·SQL 추가. 신고 알림은 운영 서버에 아직 배포·실행하지 않음. 단위 29개, e2e 88개, SQL 테스트 통과. iOS 앱에는 다음 빌드부터 들어감 | (이 커밋) |
 | 2027-01-03 | Claude | (운영 Supabase) report-alert 함수, supabase/report-alert.sql | 세현님 승인을 받아 신고 알림을 켬. SQL 1회 실행(report_alerts 표, 함수 2개, 5분 예약 작업), 함수는 main과 같은 코드로 이미 배포되어 있었음. 시험 신고 1건으로 Resend 발송 접수를 확인하고 시험 신고는 지움. 다시 실행하지 않아도 됨 | (이 커밋) |
+| 2027-01-03 | Claude | supabase/functions/report-alert/, tests/report-alert.test.ts, README.md | 세현님 선택으로 신고 알림을 support@와 홍보용 Gmail 두 곳으로 보내도록, REPORT_ALERT_TO에 주소를 여러 개 적을 수 있게 함. 주소는 Supabase 비밀 값에만 둠 | (이 커밋) |
 
 ## 대기 중
 

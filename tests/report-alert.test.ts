@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alertMail, runAlert } from '../supabase/functions/report-alert/alert.ts';
+import { alertMail, recipients, runAlert } from '../supabase/functions/report-alert/alert.ts';
 
 const due = [{ id: 'a', kind: 'post', reason: 'spam' }, { id: 'b', kind: 'post', reason: 'spam' }, { id: 'c', kind: 'comment', reason: 'harassment' }];
 test('report alert: the mail counts reports by kind and reason', () => {
@@ -13,4 +13,8 @@ test('report alert: nothing to tell sends nothing; a failed mail is not marked a
   assert.equal(await runAlert({ ...base, claim: async () => [] }), 0); assert.deepEqual(log, []);
   await assert.rejects(runAlert({ ...base, claim: async () => due, send: async () => { throw new Error('resend 500'); } })); assert.deepEqual(log, []);
   assert.equal(await runAlert({ ...base, claim: async () => due }), 3); assert.deepEqual(log, ['send', 'finish a,b,c']);
+});
+test('report alert: one or more recipients, support address by default', () => {
+  assert.deepEqual(recipients(undefined), ['support@throit.com']); assert.deepEqual(recipients(' , '), ['support@throit.com']);
+  assert.deepEqual(recipients('a@example.com, b@example.com'), ['a@example.com', 'b@example.com']);
 });

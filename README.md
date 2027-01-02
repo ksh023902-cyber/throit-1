@@ -133,7 +133,7 @@ Xcode에서 App 타깃 → Signing & Capabilities → Team을 고른 뒤(Sign in
 
 - 필렛 보기·댓글·다른 사람 프로필의 깃발 버튼으로 신고(스팸·부적절한 내용·괴롭힘·기타)하고 글쓴이를 차단해요. 신고한 필렛·댓글과 차단한 사람의 필렛·댓글은 바로 안 보여요.
 - 표는 `supabase/social.sql`의 `reports`, `blocks`예요. 신고는 Supabase Table Editor → `reports`에서 확인하고(App Store 규정상 24시간 안에), 지운 뒤 `status`를 `removed`로 바꿔요.
-- **신고 알림**: 새 신고가 있으면 support@throit.com으로 메일이 가요(5분마다 확인, 30분에 한 통까지). 처음 한 번만 켜요.
+- **신고 알림**: 새 신고가 있으면 support@throit.com으로 메일이 가요(5분마다 확인, 30분에 한 통까지). 받는 곳을 바꾸거나 더하려면 비밀 값 `REPORT_ALERT_TO`에 주소를 쉼표로 이어 적어요. 처음 한 번만 켜요.
   1. Resend에서 발송 전용 키를 만들어 Supabase → Edge Functions → Secrets에 `RESEND_API_KEY`로 넣어요. 키는 저장소에 적지 않아요.
   2. `npx supabase functions deploy report-alert --no-verify-jwt --project-ref <프로젝트ID>`
   3. SQL Editor에서 `supabase/report-alert.sql`을 실행해요.
